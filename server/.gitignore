@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Static uploads
+static/*
+!static/.gitkeep
+
+# IDEs & OS
+.DS_Store
+.idea/
+.vscode/
+

@@ -3,13 +3,14 @@
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext",
 		"paths": {
-			"#config/*": ["./src/config/*"],
+			"#configs/*": ["./src/configs/*"],
 			"#controllers/*": ["./src/controllers/*"],
 			"#middlewares/*": ["./src/middlewares/*"],
 			"#routes/*": ["./src/routes/*"],
+			"#utils/*": ["./src/utils/*"],
 			"#services/*": ["./src/services/*"],
-			"#utils/*": ["./src/utils/*"]
+			"#validations/*": ["./src/validations/*"]
 		}
 	},
-	"include": ["src/**/*"]
+	"include": ["src/**/*", "index.js"]
 }

@@ -1,0 +1,77 @@
+import 'express-async-errors'
+import express from 'express'
+import { prisma } from '#configs/prisma.js'
+import errorMiddleware from '#middlewares/error.middleware.js'
+import router from '#routes/index.js'
+import ApiError from '#utils/api-error.js'
+import cookieParser from 'cookie-parser'
+import cors from 'cors'
+import "dotenv/config"
+import helmet from 'helmet'
+import path, { dirname } from 'path'
+
+const __dirname = dirname(import.meta.filename)
+
+const PORT = process.env.PORT || 4000
+const HOST = process.env.SERVER_HOST || 'localhost'
+
+const app = express()
+
+app.use(helmet())
+app.use(
+	cors({
+		origin: process.env.CLIENT_URL || 'http://localhost:5173',
+		credentials: true
+	})
+)
+app.use(express.json())
+app.use(cookieParser())
+
+app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')))
+
+app.get('/health', async (req, res) => {
+	res.status(200).json({ status: 'OK', uptime: process.uptime() })
+})
+
+app.use('/api', router)
+
+app.use('*', (req, res, next) => {
+	next(ApiError.notFound(`Маршрут ${req.originalUrl} не знайдено`))
+})
+
+app.use(errorMiddleware)
+
+const start = async () => {
+	try {
+
+		await prisma.$connect()
+		console.log('✅ Connected to PostgreSQL via Prisma successfully!')
+
+		app.listen(PORT, HOST, () => {
+			console.log(`🚀 Server is running on http://${HOST}:${PORT}`)
+		})
+	} catch (e) {
+		console.error('❌ Failed to connect to database or start server:', e.message)
+		await prisma.$disconnect()
+		process.exit(1)
+	}
+}
+
+start()
+
+process.on('unhandledRejection', (reason) => {
+	console.error('⚠️ [Warning] Unhandled Rejection:', reason)
+})
+
+process.on('uncaughtException', (err) => {
+	console.error('💥 [Critical] Uncaught Exception:', err)
+})
+
+const gracefulShutdown = async () => {
+	console.log('\n🛑 Shutting down gracefully...')
+	await prisma.$disconnect()
+	process.exit(0)
+}
+
+process.on('SIGINT', gracefulShutdown)
+process.on('SIGTERM', gracefulShutdown)

@@ -57,8 +57,22 @@ model User {
   veterinarian Veterinarian? // 1:1 якщо роль VET
   pets         Pet[]         // 1:N якщо клієнт
   reviews      Review[]      // Відгуки, залишені клієнтом
+  sessions     Session[]     // Активні сесії користувача
 
   @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique // Refresh токен для швидкого пошуку та унікальності
+  device    String?  // Інформація про браузер/пристрій
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
 }
 
 model Veterinarian {

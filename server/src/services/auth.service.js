@@ -11,7 +11,7 @@ class AuthService {
 
 		const candidate = await prisma.user.findUnique({ where: { email } })
 		if (candidate) {
-			throw ApiError.conflict('Користувач з такою поштою вже існує')
+			throw ApiError.conflict('User with this email already exists')
 		}
 
 		const passwordHash = await argon2.hash(password)
@@ -60,12 +60,12 @@ class AuthService {
 	async login(email, password, device) {
 		const user = await prisma.user.findUnique({ where: { email } })
 		if (!user) {
-			throw ApiError.badRequest('Невірний email або пароль')
+			throw ApiError.badRequest('Invalid email or password')
 		}
 
 		const isPassValid = await argon2.verify(user.passwordHash, password)
 		if (!isPassValid) {
-			throw ApiError.badRequest('Невірний email або пароль')
+			throw ApiError.badRequest('Invalid email or password')
 		}
 
 		const tokens = tokenService.generateTokens({
@@ -106,13 +106,13 @@ class AuthService {
 
 	async refresh(refreshToken, device) {
 		if (!refreshToken) {
-			throw ApiError.unauthorized('Відсутній refresh токен')
+			throw ApiError.unauthorized('Refresh token is missing')
 		}
 
 		const payload = tokenService.verifyRefreshToken(refreshToken)
 		if (!payload) {
 			await prisma.session.deleteMany({ where: { token: refreshToken } })
-			throw ApiError.unauthorized('Невалідний або прострочений refresh токен')
+			throw ApiError.unauthorized('Invalid or expired refresh token')
 		}
 
 		const session = await prisma.session.findUnique({
@@ -123,7 +123,7 @@ class AuthService {
 			if (session) {
 				await prisma.session.delete({ where: { id: session.id } })
 			}
-			throw ApiError.unauthorized('Сесія закінчилася або була відкликана')
+			throw ApiError.unauthorized('Session has expired or was revoked')
 		}
 
 		const user = await prisma.user.findUnique({
@@ -133,7 +133,7 @@ class AuthService {
 
 		if (!user) {
 			await prisma.session.delete({ where: { id: session.id } })
-			throw ApiError.unauthorized('Користувача не знайдено')
+			throw ApiError.unauthorized('User not found')
 		}
 
 		const tokens = tokenService.generateTokens({

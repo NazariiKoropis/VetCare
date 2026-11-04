@@ -53,11 +53,11 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  // Зв'язки
-  veterinarian Veterinarian? // 1:1 якщо роль VET
-  pets         Pet[]         // 1:N якщо клієнт
-  reviews      Review[]      // Відгуки, залишені клієнтом
-  sessions     Session[]     // Активні сесії користувача
+  // Relations
+  veterinarian Veterinarian? // 1:1 if role is VET
+  pets         Pet[]         // 1:N if client
+  reviews      Review[]      // Reviews left by client
+  sessions     Session[]     // Active user sessions
 
   @@map("users")
 }
@@ -65,8 +65,8 @@ model User {
 model Session {
   id        String   @id @default(uuid())
   userId    String
-  token     String   @unique // Refresh токен для швидкого пошуку та унікальності
-  device    String?  // Інформація про браузер/пристрій
+  token     String   @unique // Refresh token for lookup and uniqueness
+  device    String?  // Browser/device information
   expiresAt DateTime
   createdAt DateTime @default(now())
 
@@ -76,7 +76,7 @@ model Session {
 }
 
 model Veterinarian {
-  userId         String    @id // Shared PK/FK з таблицею User
+  userId         String    @id // Shared PK/FK with User table
   specialization String
   hireDate       DateTime?
   bio            String?
@@ -84,12 +84,12 @@ model Veterinarian {
   rating         Float     @default(0.0)
 
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  services       VetService[]    // Багато-до-багатьох: які послуги надає
-  tags           VetTag[]        // Багато-до-багатьох: навички / теги
-  schedules      Schedule[]      // Робочий графік
-  appointments   Appointment[]   // Прийоми до цього лікаря
-  medicalRecords MedicalRecord[] // Заповнені мед-карти
-  reviews        Review[]        // Отримані відгуки
+  services       VetService[]    // Many-to-Many: services provided
+  tags           VetTag[]        // Many-to-Many: skills / tags
+  schedules      Schedule[]      // Work schedule
+  appointments   Appointment[]   // Appointments for this doctor
+  medicalRecords MedicalRecord[] // Completed medical records
+  reviews        Review[]        // Received reviews
 
   @@map("veterinarians")
 }
@@ -97,14 +97,14 @@ model Veterinarian {
 model Tag {
   id    String   @id @default(uuid())
   name  String   @unique
-  color String?  @default("#3B82F6") // HEX-код кольору бейджика для інтерфейсу
+  color String?  @default("#3B82F6")
 
   vets  VetTag[]
 
   @@map("tags")
 }
 
-// Проміжна таблиця Many-to-Many між Лікарем і Тегами
+// Intermediate Many-to-Many table between Veterinarian and Tag
 model VetTag {
   vetId String
   tagId String
@@ -120,13 +120,13 @@ model Pet {
   id              String    @id @default(uuid())
   ownerId         String
   name            String
-  species         String    // Кіт, Пес, Грузин тощо
+  species         String    // Cat, Dog, Bird, etc.
   breed           String?
   gender          Gender
   birthDate       DateTime?
   weight          Float?
   microchipNumber String?   @unique
-  additionalData  String?   // Примітки, алергії, особливості поведінки
+  additionalData  String?   // Notes, allergies, behavioral quirks
 
   owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   appointments   Appointment[]
@@ -149,7 +149,7 @@ model Service {
   @@map("services")
 }
 
-// Проміжна таблиця Many-to-Many між Лікарем і Послугами
+// Intermediate Many-to-Many table between Veterinarian and Service
 model VetService {
   vetId     String
   serviceId String
@@ -165,10 +165,10 @@ model Schedule {
   id         String    @id @default(uuid())
   vetId      String
   dayOfWeek  DayOfWeek
-  startTime  String    // Формат "09:00"
-  endTime    String    // Формат "18:00"
-  breakStart String?   // Формат "13:00"
-  breakEnd   String?   // Формат "14:00"
+  startTime  String    // Format "09:00"
+  endTime    String    // Format "18:00"
+  breakStart String?   // Format "13:00"
+  breakEnd   String?   // Format "14:00"
 
   vet Veterinarian @relation(fields: [vetId], references: [userId], onDelete: Cascade)
 
@@ -181,15 +181,15 @@ model Appointment {
   vetId     String
   serviceId String
   date      DateTime          @db.Date
-  startTime String            // Формат "10:00"
-  endTime   String            // Формат "10:30"
+  startTime String            // Format "10:00"
+  endTime   String            // Format "10:30"
   status    AppointmentStatus @default(PENDING)
   notes     String?
 
   pet           Pet            @relation(fields: [petId], references: [id], onDelete: Cascade)
   vet           Veterinarian   @relation(fields: [vetId], references: [userId], onDelete: Restrict)
   service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  medicalRecord MedicalRecord? // 1:1 зв'язок
+  medicalRecord MedicalRecord? // 1:1 relation
 
   @@map("appointments")
 }
@@ -203,7 +203,7 @@ model MedicalRecord {
   diagnosis     String
   treatmentPlan String?
   prescription  String?
-  attachments   String[] @default([]) // Шляхи до файлів рентгенів/аналізів у системі
+  attachments   String[] @default([]) // File paths to X-rays / test results
 
   appointment Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   pet         Pet          @relation(fields: [petId], references: [id], onDelete: Cascade)

@@ -44,7 +44,7 @@ class AuthController {
 			secure: process.env.NODE_ENV === 'production'
 		})
 
-		res.status(200).json({ message: 'Успішний вихід із системи' })
+		res.status(200).json({ message: 'Successfully logged out' })
 	}
 
 	refresh = async (req, res) => {

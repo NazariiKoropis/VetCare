@@ -3,11 +3,11 @@ import jwt from 'jsonwebtoken'
 class TokenService {
 	generateTokens(payload) {
 		const accessToken = jwt.sign(payload, process.env.SECRET_KEY_JWT_ACCESS, {
-			expiresIn: '30m'
+			expiresIn: '5m'
 		})
 
 		const refreshToken = jwt.sign(payload, process.env.SECRET_KEY_JWT_REFRESH, {
-			expiresIn: '7d'
+			expiresIn: '1d'
 		})
 
 		return { accessToken, refreshToken }

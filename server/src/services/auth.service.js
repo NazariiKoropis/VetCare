@@ -98,7 +98,6 @@ class AuthService {
 	async logout(refreshToken) {
 		if (!refreshToken) return
 
-
 		await prisma.session.deleteMany({
 			where: { token: refreshToken }
 		})

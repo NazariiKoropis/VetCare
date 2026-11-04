@@ -1,6 +1,12 @@
-const validate = (schema) => (req, res, next) => {
-	req.body = schema.parse(req.body)
-	next()
+const validate = (schema) => async (req, res, next) => {
+	try {
+
+		req.body = await schema.parseAsync(req.body)
+		next()
+	} catch (e) {
+
+		next(e)
+	}
 }
 
 export default validate

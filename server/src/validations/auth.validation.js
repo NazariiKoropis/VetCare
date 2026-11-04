@@ -3,35 +3,49 @@ import { z } from 'zod'
 
 const registerSchema = z.object({
 	firstName: z
-		.string({ required_error: "Name is required" })
-		.min(2, "The name must contain at least 2 characters")
-		.trim(),
+		.string({ message: 'Name is required' })
+		.trim()
+		.min(2, 'The name must contain at least 2 characters'),
+
 	lastName: z
-		.string({ required_error: "Last name is required" })
-		.min(2, 'Last name must contain at least 2 characters')
-		.trim(),
+		.string({ message: 'Last name is required' })
+		.trim()
+		.min(2, 'Last name must contain at least 2 characters'),
+
 	email: z
-		.string({ required_error: "Email is required" })
-		.email('Incorrect email format')
+		.string({ message: 'Email is required' })
+		.trim()
 		.toLowerCase()
-		.trim(),
+		.email('Incorrect email format'),
+
 	password: z
-		.string({ required_error: "Password is required" })
+		.string({ message: 'Password is required' })
 		.min(6, 'Password must contain at least 6 characters'),
-	phone: z.string().optional(),
-	gender: z.enum(Gender).optional(),
-	birthDate: z.string().datetime().optional()
+
+	phone: z
+		.string()
+		.trim()
+		.optional(),
+
+	gender: z.nativeEnum(Gender, {
+		errorMap: () => ({ message: 'Invalid gender value' })
+	}).optional(),
+
+	birthDate: z.coerce.date({
+		invalid_type_error: 'Invalid date format'
+	}).optional()
 })
 
 const loginSchema = z.object({
 	email: z
-		.string({ required_error: "Email is required" })
-		.email('Invalid email')
+		.string({ message: 'Email is required' })
+		.trim()
 		.toLowerCase()
-		.trim(),
+		.email('Invalid email'),
+
 	password: z
-		.string({ required_error: "Password is required" })
-		.min(1, "Password cannot be empty")
+		.string({ message: 'Password is required' })
+		.min(1, 'Password cannot be empty')
 })
 
 export { loginSchema, registerSchema }

@@ -12,15 +12,15 @@ const errorMiddleware = (err, req, res, next) => {
 
 	// 2. If this is an input validation error from Zod
 	if (err instanceof ZodError) {
+		const issues = err.issues || err.errors || []
 		return res.status(400).json({
 			message: 'Input validation error',
-			errors: err.errors.map(e => ({
+			errors: issues.map(e => ({
 				field: e.path.join('.'),
 				message: e.message
 			}))
 		})
 	}
-
 	// 3. If this is a Prisma specific error
 	if (err.code === 'P2002') {
 		const target = err.meta?.target?.join(', ') || 'field'

@@ -153,6 +153,38 @@ class AuthService {
 
 		return { user, ...tokens }
 	}
+
+
+	async getMe(userId) {
+		const user = await prisma.user.findUnique({
+			where: { id: userId },
+			select: {
+				id: true,
+				email: true,
+				firstName: true,
+				lastName: true,
+				phone: true,
+				gender: true,
+				birthDate: true,
+				role: true,
+				createdAt: true,
+
+				veterinarian: {
+					select: {
+						specialization: true,
+						rating: true,
+						photoUrl: true
+					}
+				}
+			}
+		})
+
+		if (!user) {
+			throw ApiError.notFound('User not found')
+		}
+
+		return user
+	}
 }
 
 export const authService = new AuthService()

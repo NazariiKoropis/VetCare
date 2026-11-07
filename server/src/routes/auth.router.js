@@ -13,12 +13,7 @@ AuthRouter.post('/login', validate(loginSchema), authController.login)
 AuthRouter.post('/logout', authController.logout)
 AuthRouter.get('/refresh', authController.refresh)
 
-AuthRouter.get('/me', authMiddleware, (req, res) => {
-	res.status(200).json({
-		message: 'User profile fetched successfully',
-		user: req.user
-	})
-})
+AuthRouter.get('/me', authMiddleware, authController.getMe)
 
 AuthRouter.get('/admin-test', authMiddleware, roleMiddleware([Role.ADMIN]), (req, res) => {
 	res.status(200).json({

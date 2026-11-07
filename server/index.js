@@ -9,6 +9,7 @@ import cors from 'cors'
 import "dotenv/config"
 import helmet from 'helmet'
 import path, { dirname } from 'path'
+import morgan from 'morgan'
 
 const __dirname = dirname(import.meta.filename)
 
@@ -16,6 +17,8 @@ const PORT = process.env.PORT || 4000
 const HOST = process.env.SERVER_HOST || 'localhost'
 
 const app = express()
+
+app.use(morgan('dev'))
 
 app.use(helmet())
 app.use(

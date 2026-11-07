@@ -8,6 +8,7 @@ const COOKIE_OPTIONS = {
 }
 
 class AuthController {
+
 	register = async (req, res) => {
 		const userAgent = req.headers['user-agent'] || 'Unknown Device'
 		const result = await authService.register(req.body, userAgent)
@@ -57,6 +58,15 @@ class AuthController {
 		res.status(200).json({
 			user: result.user,
 			accessToken: result.accessToken
+		})
+	}
+
+	getMe = async (req, res) => {
+		const user = await authService.getMe(req.user.id)
+
+		res.status(200).json({
+			message: 'User profile fetched successfully',
+			user
 		})
 	}
 }

@@ -5,7 +5,6 @@ class TagsController {
 		const tags = await tagsService.getAll()
 
 		res.status(200).json({
-			message: 'Tags fetched successfully',
 			tags
 		})
 	}
@@ -14,7 +13,6 @@ class TagsController {
 		const tag = await tagsService.create(req.body)
 
 		res.status(201).json({
-			message: 'Tag created successfully',
 			tag
 		})
 	}
@@ -24,7 +22,6 @@ class TagsController {
 		const tag = await tagsService.update(id, req.body)
 
 		res.status(200).json({
-			message: 'Tag updated successfully',
 			tag
 		})
 	}
@@ -34,7 +31,6 @@ class TagsController {
 		await tagsService.delete(id)
 
 		res.status(200).json({
-			message: 'Tag deleted successfully'
 		})
 	}
 }

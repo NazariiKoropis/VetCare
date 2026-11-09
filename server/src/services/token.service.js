@@ -1,13 +1,14 @@
 import jwt from 'jsonwebtoken'
+import { JWT_ACCESS_EXPIRES_IN, JWT_REFRESH_EXPIRES_IN } from '#configs/cookie.config.js'
 
 class TokenService {
 	generateTokens(payload) {
 		const accessToken = jwt.sign(payload, process.env.SECRET_KEY_JWT_ACCESS, {
-			expiresIn: '5m'
+			expiresIn: JWT_ACCESS_EXPIRES_IN
 		})
 
 		const refreshToken = jwt.sign(payload, process.env.SECRET_KEY_JWT_REFRESH, {
-			expiresIn: '1d'
+			expiresIn: JWT_REFRESH_EXPIRES_IN
 		})
 
 		return { accessToken, refreshToken }
@@ -30,4 +31,6 @@ class TokenService {
 	}
 }
 
-export const tokenService = new TokenService()
+const tokenService = new TokenService()
+
+export { tokenService }

@@ -1,8 +1,7 @@
 import ApiError from '#utils/api-error.js'
 
-export const roleMiddleware = (roles = []) => {
+const roleMiddleware = (roles = []) => {
 	return (req, res, next) => {
-
 		if (!req.user) {
 			throw ApiError.unauthorized('User is not authenticated')
 		}
@@ -16,4 +15,4 @@ export const roleMiddleware = (roles = []) => {
 	}
 }
 
-export default roleMiddleware
+export { roleMiddleware }

@@ -3,11 +3,18 @@ import ApiError from '#utils/api-error.js'
 
 class ServicesService {
 	async getAll() {
-		return await prisma.service.findMany({
+
+		const services = await prisma.service.findMany({
 			orderBy: {
 				title: 'asc'
 			}
 		})
+
+		return services.map(service => ({
+			...service,
+			price: Number(service.price)
+		}))
+
 	}
 
 	async getById(id) {
@@ -19,7 +26,10 @@ class ServicesService {
 			throw ApiError.notFound('Service not found')
 		}
 
-		return service
+		return {
+			...service,
+			price: Number(service.price)
+		}
 	}
 
 	async create(serviceData) {
@@ -117,4 +127,6 @@ class ServicesService {
 	}
 }
 
-export const servicesService = new ServicesService()
+const servicesService = new ServicesService()
+
+export { servicesService }

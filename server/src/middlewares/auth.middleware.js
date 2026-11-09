@@ -1,8 +1,7 @@
 import ApiError from '#utils/api-error.js'
 import { tokenService } from '#services/token.service.js'
 
-export const authMiddleware = (req, res, next) => {
-
+const authMiddleware = (req, res, next) => {
 	const authHeader = req.headers.authorization
 	if (!authHeader) {
 		throw ApiError.unauthorized('Authorization header is missing')
@@ -22,4 +21,4 @@ export const authMiddleware = (req, res, next) => {
 	next()
 }
 
-export default authMiddleware
+export { authMiddleware }

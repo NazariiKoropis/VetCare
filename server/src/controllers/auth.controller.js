@@ -1,14 +1,7 @@
 import { authService } from '#services/auth.service.js'
-
-const COOKIE_OPTIONS = {
-	maxAge: 7 * 24 * 60 * 60 * 1000,
-	httpOnly: true,
-	sameSite: 'lax',
-	secure: process.env.NODE_ENV === 'production'
-}
+import { COOKIE_OPTIONS, CLEAR_COOKIE_OPTIONS } from '#configs/cookie.config.js'
 
 class AuthController {
-
 	register = async (req, res) => {
 		const userAgent = req.headers['user-agent'] || 'Unknown Device'
 		const result = await authService.register(req.body, userAgent)
@@ -16,8 +9,12 @@ class AuthController {
 		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
 
 		res.status(201).json({
-			user: result.user,
-			accessToken: result.accessToken
+			success: true,
+			message: 'Registration successful',
+			data: {
+				user: result.user,
+				accessToken: result.accessToken
+			}
 		})
 	}
 
@@ -29,8 +26,12 @@ class AuthController {
 		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
 
 		res.status(200).json({
-			user: result.user,
-			accessToken: result.accessToken
+			success: true,
+			message: 'Login successful',
+			data: {
+				user: result.user,
+				accessToken: result.accessToken
+			}
 		})
 	}
 
@@ -39,13 +40,13 @@ class AuthController {
 
 		await authService.logout(refreshToken)
 
-		res.clearCookie('refreshToken', {
-			httpOnly: true,
-			sameSite: 'lax',
-			secure: process.env.NODE_ENV === 'production'
-		})
+		res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
 
-		res.status(200).json({ message: 'Successfully logged out' })
+		res.status(200).json({
+			success: true,
+			message: 'Successfully logged out',
+			data: null
+		})
 	}
 
 	refresh = async (req, res) => {
@@ -56,8 +57,12 @@ class AuthController {
 		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
 
 		res.status(200).json({
-			user: result.user,
-			accessToken: result.accessToken
+			success: true,
+			message: 'Tokens refreshed successfully',
+			data: {
+				user: result.user,
+				accessToken: result.accessToken
+			}
 		})
 	}
 
@@ -65,10 +70,13 @@ class AuthController {
 		const user = await authService.getMe(req.user.id)
 
 		res.status(200).json({
+			success: true,
 			message: 'User profile fetched successfully',
-			user
+			data: { user }
 		})
 	}
 }
 
-export const authController = new AuthController()
+const authController = new AuthController()
+
+export { authController }

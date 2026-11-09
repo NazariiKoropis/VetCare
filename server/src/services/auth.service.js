@@ -1,6 +1,7 @@
 import { prisma } from '#configs/prisma.js'
 import { tokenService } from '#services/token.service.js'
 import ApiError from '#utils/api-error.js'
+import { REFRESH_TOKEN_DAYS } from '#configs/cookie.config.js'
 import { Role } from '@prisma/client'
 import argon2 from 'argon2'
 import dayjs from 'dayjs'
@@ -50,7 +51,7 @@ class AuthService {
 				userId: user.id,
 				token: tokens.refreshToken,
 				device,
-				expiresAt: dayjs().add(7, 'day').toDate()
+				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 			}
 		})
 
@@ -80,7 +81,7 @@ class AuthService {
 				userId: user.id,
 				token: tokens.refreshToken,
 				device,
-				expiresAt: dayjs().add(7, 'day').toDate()
+				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 			}
 		})
 
@@ -147,7 +148,7 @@ class AuthService {
 			data: {
 				token: tokens.refreshToken,
 				device: device || session.device,
-				expiresAt: dayjs().add(7, 'day').toDate()
+				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 			}
 		})
 
@@ -187,4 +188,6 @@ class AuthService {
 	}
 }
 
-export const authService = new AuthService()
+const authService = new AuthService()
+
+export { authService }

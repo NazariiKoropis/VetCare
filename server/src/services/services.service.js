@@ -48,7 +48,7 @@ class ServicesService {
 			throw ApiError.conflict('Service with this title already exists')
 		}
 
-		return await prisma.service.create({
+		const createdService = await prisma.service.create({
 			data: {
 				title,
 				description,
@@ -57,6 +57,11 @@ class ServicesService {
 				category
 			}
 		})
+
+		return {
+			...createdService,
+			price: Number(createdService.price)
+		}
 	}
 
 	async update(id, serviceData) {
@@ -87,10 +92,15 @@ class ServicesService {
 			}
 		}
 
-		return await prisma.service.update({
+		const updatedService = await prisma.service.update({
 			where: { id },
 			data: serviceData
 		})
+
+		return {
+			...updatedService,
+			price: Number(updatedService.price)
+		}
 	}
 
 	async delete(id) {

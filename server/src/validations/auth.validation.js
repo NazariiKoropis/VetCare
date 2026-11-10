@@ -27,13 +27,15 @@ const registerSchema = z.object({
 		.trim()
 		.optional(),
 
-	gender: z.nativeEnum(Gender, {
-		errorMap: () => ({ message: 'Invalid gender value' })
+	gender: z.enum(Gender, {
+		message: 'Invalid gender value (must be MALE, FEMALE, or OTHER)'
 	}).optional(),
 
-	birthDate: z.coerce.date({
-		invalid_type_error: 'Invalid date format'
-	}).optional()
+	birthDate: z.coerce
+		.date({ message: 'Invalid date format' })
+		.max(new Date(), 'Birth date cannot be in the future')
+		.nullable()
+		.optional()
 })
 
 const loginSchema = z.object({

@@ -4,15 +4,31 @@ import { authMiddleware } from '#middlewares/auth.middleware.js'
 import validate from '#middlewares/validate.middleware.js'
 import { createSchema, updateSchema } from '#validations/pets.validation.js'
 import validateId from '#middlewares/validate-id.middleware.js'
+import { uploadPetPhoto } from '#middlewares/upload.middleware.js'
+import { parseFormDataJson } from '#middlewares/parse-form-data.middleware.js'
 
 const PetsRouter = Router()
 
-PetsRouter.post('/', authMiddleware, validate(createSchema), petsController.create)
-PetsRouter.get('/my', authMiddleware, petsController.getAllMyPets)
+PetsRouter.use(authMiddleware)
 
+PetsRouter.post('/',
+	uploadPetPhoto.single('photo'),
+	parseFormDataJson,
+	validate(createSchema),
+	petsController.create
+)
 
-PetsRouter.get('/:id', authMiddleware, validateId, petsController.getPetById)
-PetsRouter.put('/:id', authMiddleware, validateId, validate(updateSchema), petsController.update)
-PetsRouter.delete('/:id', authMiddleware, validateId, petsController.delete)
+PetsRouter.get('/my', petsController.getAllMyPets)
+PetsRouter.get('/:id', validateId, petsController.getPetById)
+
+PetsRouter.put('/:id',
+	validateId,
+	uploadPetPhoto.single('photo'),
+	parseFormDataJson,
+	validate(updateSchema),
+	petsController.update
+)
+
+PetsRouter.delete('/:id', validateId, petsController.delete)
 
 export default PetsRouter

@@ -27,7 +27,7 @@ class PetsController {
 	}
 
 	create = async (req, res) => {
-		const pet = await petsService.create(req.user.id, req.body)
+		const pet = await petsService.create(req.user.id, req.body, req.file)
 
 		res.status(201).json({
 			success: true,
@@ -40,7 +40,7 @@ class PetsController {
 
 	update = async (req, res) => {
 		const { id } = req.params
-		const pet = await petsService.update(id, req.body, req.user)
+		const pet = await petsService.update(id, req.body, req.user, req.file)
 
 		res.status(200).json({
 			success: true,

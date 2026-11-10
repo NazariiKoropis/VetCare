@@ -125,6 +125,7 @@ model Pet {
   gender          Gender
   birthDate       DateTime?
   weight          Float?
+  photoUrl        String?
   microchipNumber String?   @unique
   additionalData  String?   // Notes, allergies, behavioral quirks
 

@@ -2,23 +2,64 @@ import { petsService } from '#services/pets.service.js'
 
 class PetsController {
 	getAllMyPets = async (req, res) => {
+		const pets = await petsService.getAllMyPets(req.user.id)
 
+		res.status(200).json({
+			success: true,
+			message: 'My pets fetched successfully',
+			data: {
+				pets
+			}
+		})
 	}
 
 	getPetById = async (req, res) => {
+		const { id } = req.params
+		const pet = await petsService.getPetById(id, req.user)
 
+		res.status(200).json({
+			success: true,
+			message: 'Pet profile fetched successfully',
+			data: {
+				pet
+			}
+		})
 	}
 
 	create = async (req, res) => {
+		const pet = await petsService.create(req.user.id, req.body)
 
+		res.status(201).json({
+			success: true,
+			message: 'Pet profile created successfully',
+			data: {
+				pet
+			}
+		})
 	}
 
 	update = async (req, res) => {
+		const { id } = req.params
+		const pet = await petsService.update(id, req.body, req.user)
 
+		res.status(200).json({
+			success: true,
+			message: 'Pet profile updated successfully',
+			data: {
+				pet
+			}
+		})
 	}
 
 	delete = async (req, res) => {
+		const { id } = req.params
+		await petsService.delete(id, req.user)
 
+		res.status(200).json({
+			success: true,
+			message: 'Pet profile deleted successfully',
+			data: null
+		})
 	}
 }
 

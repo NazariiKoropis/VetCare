@@ -1,69 +1,83 @@
 import { z } from 'zod'
+import { Gender } from '@prisma/client'
 
-const createVetSchema = z.object({
-
-	email: z
-		.string({ message: 'Email is required' })
-		.trim()
-		.email({ message: 'Invalid email address' }),
-
-	password: z
-		.string({ message: 'Password is required' })
-		.min(6, { message: 'Password must be at least 6 characters long' }),
-
+const baseVetFields = {
 	firstName: z
 		.string({ message: 'First name is required' })
 		.trim()
-		.min(2, { message: 'First name must contain at least 2 characters' }),
+		.min(2, 'First name must contain at least 2 characters')
+		.max(50, 'First name must not exceed 50 characters'),
 
 	lastName: z
 		.string({ message: 'Last name is required' })
 		.trim()
-		.min(2, { message: 'Last name must contain at least 2 characters' }),
+		.min(2, 'Last name must contain at least 2 characters')
+		.max(50, 'Last name must not exceed 50 characters'),
 
 	phone: z
 		.string({ message: 'Phone number is required' })
 		.trim()
-		.min(10, { message: 'Phone number must contain at least 10 characters' }),
+		.min(10, 'Phone number must contain at least 10 characters')
+		.max(20, 'Phone number must not exceed 20 characters'),
 
+	gender: z
+		.enum(Gender, {
+			message: 'Invalid gender value (must be MALE, FEMALE, or OTHER)'
+		})
+		.nullable()
+		.optional(),
+
+	birthDate: z.coerce
+		.date({ message: 'Invalid birth date format' })
+		.max(new Date(), 'Birth date cannot be in the future')
+		.nullable()
+		.optional(),
 
 	specialization: z
 		.string({ message: 'Specialization is required' })
 		.trim()
-		.min(2, { message: 'Specialization must contain at least 2 characters' }),
+		.min(2, 'Specialization must contain at least 2 characters')
+		.max(100, 'Specialization must not exceed 100 characters'),
 
-	experienceYears: z
-		.number({ message: 'Experience must be a number' })
-		.int({ message: 'Experience must be an integer' })
-		.min(0, { message: 'Experience cannot be negative' }),
+	hireDate: z.coerce
+		.date({ message: 'Invalid hire date format' })
+		.max(new Date(), 'Hire date cannot be in the future')
+		.nullable()
+		.optional(),
 
 	bio: z
 		.string()
 		.trim()
-		.max(2000, { message: 'Bio cannot exceed 2000 characters' })
+		.max(2000, 'Bio cannot exceed 2000 characters')
 		.nullable()
 		.optional(),
 
 	tagIds: z
-		.array(z.string().uuid({ message: 'Invalid tag UUID' }))
-		.optional()
-		.default([]),
+		.array(z.string().uuid('Invalid tag UUID'))
+		.optional(),
 
 	serviceIds: z
-		.array(z.string().uuid({ message: 'Invalid service UUID' }))
+		.array(z.string().uuid('Invalid service UUID'))
 		.optional()
-		.default([])
+}
+
+const createSchema = z.object({
+	email: z
+		.string({ message: 'Email is required' })
+		.trim()
+		.toLowerCase()
+		.email('Invalid email address'),
+
+	password: z
+		.string({ message: 'Password is required' })
+		.min(6, 'Password must be at least 6 characters long')
+		.max(128, 'Password cannot exceed 128 characters'),
+
+	...baseVetFields,
+	tagIds: baseVetFields.tagIds.default([]),
+	serviceIds: baseVetFields.serviceIds.default([])
 })
 
-const updateVetSchema = z.object({
-	firstName: z.string().trim().min(2).optional(),
-	lastName: z.string().trim().min(2).optional(),
-	phone: z.string().trim().min(10).optional(),
-	specialization: z.string().trim().min(2).optional(),
-	experienceYears: z.number().int().min(0).optional(),
-	bio: z.string().trim().max(2000).nullable().optional(),
-	tagIds: z.array(z.string().uuid()).optional(),
-	serviceIds: z.array(z.string().uuid()).optional()
-})
+const updateSchema = z.object(baseVetFields).partial()
 
-export { createVetSchema, updateVetSchema }
+export { createSchema, updateSchema }

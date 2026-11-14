@@ -1,8 +1,11 @@
 import multer from 'multer'
-import path from 'path'
+import path, { dirname } from 'path'
 import crypto from 'crypto'
 import fs from 'fs'
 import ApiError from '#utils/api-error.js'
+
+const __dirname = dirname(import.meta.filename)
+const UPLOADS_ROOT = path.resolve(__dirname, '../../uploads')
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp']
@@ -16,7 +19,11 @@ const MIME_TO_EXT = {
 const createDiskStorage = (subfolder, prefix) =>
 	multer.diskStorage({
 		destination: (req, file, cb) => {
-			const targetDir = path.join('uploads', subfolder)
+			const targetDir = path.resolve(UPLOADS_ROOT, subfolder)
+
+			if (!targetDir.startsWith(UPLOADS_ROOT + path.sep)) {
+				return cb(ApiError.badRequest('Invalid upload destination path'), false)
+			}
 
 			fs.mkdirSync(targetDir, { recursive: true })
 

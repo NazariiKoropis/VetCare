@@ -1,10 +1,21 @@
 import fs from 'fs/promises'
-import path from 'path'
+import path, { dirname } from 'path'
+
+const __dirname = dirname(import.meta.filename)
+const SERVER_ROOT = path.resolve(__dirname, '../..')
+const UPLOADS_ROOT = path.resolve(SERVER_ROOT, 'uploads')
 
 const removeFile = async (fileUrl) => {
-	if (!fileUrl) return
-	const fullPath = path.join(process.cwd(), fileUrl)
-	await fs.unlink(fullPath).catch(() => { })
+	if (!fileUrl || typeof fileUrl !== 'string') return
+
+	const normalizedRelativePath = fileUrl.replace(/^[/\\]+/, '')
+	const fullPath = path.resolve(SERVER_ROOT, normalizedRelativePath)
+
+	if (!fullPath.startsWith(UPLOADS_ROOT + path.sep)) {
+		return
+	}
+
+	await fs.unlink(fullPath).catch(() => {})
 }
 
 export { removeFile }

@@ -3,6 +3,7 @@ import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
 import { removeFile } from '#utils/remove-file.js'
+import { formatService } from '#utils/format-service.js'
 
 const vetUserSelect = {
 	id: true,
@@ -15,6 +16,29 @@ const vetUserSelect = {
 	createdAt: true
 }
 
+const vetListInclude = {
+	user: { select: vetUserSelect },
+	tags: { include: { tag: true } },
+	services: { include: { service: true } }
+}
+
+const vetDetailInclude = {
+	...vetListInclude,
+	schedules: { orderBy: { dayOfWeek: 'asc' } },
+	reviews: {
+		orderBy: { createdAt: 'desc' },
+		include: {
+			user: {
+				select: {
+					id: true,
+					firstName: true,
+					lastName: true
+				}
+			}
+		}
+	}
+}
+
 const formatVetProfile = (vet) => ({
 	userId: vet.userId,
 	specialization: vet.specialization,
@@ -24,12 +48,7 @@ const formatVetProfile = (vet) => ({
 	rating: vet.rating,
 	user: vet.user,
 	tags: vet.tags ? vet.tags.map((vt) => vt.tag) : [],
-	services: vet.services
-		? vet.services.map((vs) => ({
-			...vs.service,
-			price: Number(vs.service.price)
-		}))
-		: [],
+	services: vet.services ? vet.services.map((vs) => formatService(vs.service)) : [],
 	...(vet.schedules && { schedules: vet.schedules }),
 	...(vet.reviews && { reviews: vet.reviews })
 })
@@ -40,21 +59,17 @@ class VetsService {
 
 		const where = {}
 
-		if (tagId) {
-			where.tags = { some: { tagId } }
+		if (typeof tagId === 'string' && tagId.trim()) {
+			where.tags = { some: { tagId: tagId.trim() } }
 		}
 
-		if (serviceId) {
-			where.services = { some: { serviceId } }
+		if (typeof serviceId === 'string' && serviceId.trim()) {
+			where.services = { some: { serviceId: serviceId.trim() } }
 		}
 
 		const vets = await prisma.veterinarian.findMany({
 			where,
-			include: {
-				user: { select: vetUserSelect },
-				tags: { include: { tag: true } },
-				services: { include: { service: true } }
-			},
+			include: vetListInclude,
 			orderBy: {
 				user: { lastName: 'asc' }
 			}
@@ -66,24 +81,7 @@ class VetsService {
 	async getVetById(id) {
 		const vet = await prisma.veterinarian.findUnique({
 			where: { userId: id },
-			include: {
-				user: { select: vetUserSelect },
-				tags: { include: { tag: true } },
-				services: { include: { service: true } },
-				schedules: { orderBy: { dayOfWeek: 'asc' } },
-				reviews: {
-					orderBy: { createdAt: 'desc' },
-					include: {
-						user: {
-							select: {
-								id: true,
-								firstName: true,
-								lastName: true
-							}
-						}
-					}
-				}
-			}
+			include: vetDetailInclude
 		})
 
 		if (!vet) {
@@ -110,13 +108,16 @@ class VetsService {
 		} = vetData
 
 		const photoUrl = photoFile ? `/uploads/vets/${photoFile.filename}` : null
+		const passwordHash = await argon2.hash(password)
 
-		try {
-			const passwordHash = await argon2.hash(password)
-
-			const createdUserId = await prisma.$transaction(async (tx) => {
-				const user = await tx.user.create({
-					data: {
+		const createdVet = await prisma.veterinarian.create({
+			data: {
+				specialization,
+				hireDate: hireDate ?? null,
+				bio: bio ?? null,
+				photoUrl,
+				user: {
+					create: {
 						email,
 						passwordHash,
 						firstName,
@@ -126,46 +127,28 @@ class VetsService {
 						birthDate: birthDate ?? null,
 						role: Role.VET
 					}
-				})
-
-				await tx.veterinarian.create({
-					data: {
-						userId: user.id,
-						specialization,
-						hireDate: hireDate ?? null,
-						bio: bio ?? null,
-						photoUrl
+				},
+				...(tagIds.length > 0 && {
+					tags: {
+						createMany: {
+							data: tagIds.map((tagId) => ({ tagId })),
+							skipDuplicates: true
+						}
+					}
+				}),
+				...(serviceIds.length > 0 && {
+					services: {
+						createMany: {
+							data: serviceIds.map((serviceId) => ({ serviceId })),
+							skipDuplicates: true
+						}
 					}
 				})
+			},
+			include: vetDetailInclude
+		})
 
-				if (tagIds.length > 0) {
-					await tx.vetTag.createMany({
-						data: tagIds.map((tagId) => ({
-							vetId: user.id,
-							tagId
-						}))
-					})
-				}
-
-				if (serviceIds.length > 0) {
-					await tx.vetService.createMany({
-						data: serviceIds.map((serviceId) => ({
-							vetId: user.id,
-							serviceId
-						}))
-					})
-				}
-
-				return user.id
-			})
-
-			return await this.getVetById(createdUserId)
-		} catch (error) {
-			if (photoUrl) {
-				await removeFile(photoUrl)
-			}
-			throw error
-		}
+		return formatVetProfile(createdVet)
 	}
 
 	async update(id, vetData, photoFile = null) {
@@ -173,14 +156,11 @@ class VetsService {
 			where: { userId: id }
 		})
 
-		const newPhotoUrl = photoFile ? `/uploads/vets/${photoFile.filename}` : undefined
-
 		if (!existingVet) {
-			if (newPhotoUrl) {
-				await removeFile(newPhotoUrl)
-			}
 			throw ApiError.notFound('Veterinarian profile not found')
 		}
+
+		const newPhotoUrl = photoFile ? `/uploads/vets/${photoFile.filename}` : undefined
 
 		const {
 			firstName,
@@ -195,70 +175,55 @@ class VetsService {
 			serviceIds
 		} = vetData
 
-		try {
-			await prisma.$transaction(async (tx) => {
-				const userUpdates = {
-					...(firstName !== undefined && { firstName }),
-					...(lastName !== undefined && { lastName }),
-					...(phone !== undefined && { phone }),
-					...(gender !== undefined && { gender }),
-					...(birthDate !== undefined && { birthDate })
-				}
-
-				if (Object.keys(userUpdates).length > 0) {
-					await tx.user.update({
-						where: { id },
-						data: userUpdates
-					})
-				}
-
-				const vetUpdates = {
-					...(specialization !== undefined && { specialization }),
-					...(hireDate !== undefined && { hireDate }),
-					...(bio !== undefined && { bio }),
-					...(newPhotoUrl !== undefined && { photoUrl: newPhotoUrl })
-				}
-
-				if (Object.keys(vetUpdates).length > 0) {
-					await tx.veterinarian.update({
-						where: { userId: id },
-						data: vetUpdates
-					})
-				}
-
-				if (tagIds !== undefined) {
-					await tx.vetTag.deleteMany({ where: { vetId: id } })
-					if (tagIds.length > 0) {
-
-						await tx.vetTag.createMany({
-							data: tagIds.map((tagId) => ({
-								vetId: id, tagId
-							}))
-						})
-					}
-				}
-
-				if (serviceIds !== undefined) {
-					await tx.vetService.deleteMany({ where: { vetId: id } })
-					if (serviceIds.length > 0) {
-						await tx.vetService.createMany({
-							data: serviceIds.map((serviceId) => ({ vetId: id, serviceId }))
-						})
-					}
-				}
-			})
-
-			if (newPhotoUrl && existingVet.photoUrl) {
-				await removeFile(existingVet.photoUrl)
-			}
-
-			return await this.getVetById(id)
-		} catch (error) {
-			if (newPhotoUrl) {
-				await removeFile(newPhotoUrl)
-			}
-			throw error
+		const userUpdates = {
+			...(firstName !== undefined && { firstName }),
+			...(lastName !== undefined && { lastName }),
+			...(phone !== undefined && { phone }),
+			...(gender !== undefined && { gender }),
+			...(birthDate !== undefined && { birthDate })
 		}
+
+		const updatedVet = await prisma.veterinarian.update({
+			where: { userId: id },
+			data: {
+				...(specialization !== undefined && { specialization }),
+				...(hireDate !== undefined && { hireDate }),
+				...(bio !== undefined && { bio }),
+				...(newPhotoUrl !== undefined && { photoUrl: newPhotoUrl }),
+				...(Object.keys(userUpdates).length > 0 && {
+					user: { update: userUpdates }
+				}),
+				...(tagIds !== undefined && {
+					tags: {
+						deleteMany: {},
+						...(tagIds.length > 0 && {
+							createMany: {
+								data: tagIds.map((tagId) => ({ tagId })),
+								skipDuplicates: true
+							}
+						})
+					}
+				}),
+				...(serviceIds !== undefined && {
+					services: {
+						deleteMany: {},
+						...(serviceIds.length > 0 && {
+							createMany: {
+								data: serviceIds.map((serviceId) => ({ serviceId })),
+								skipDuplicates: true
+							}
+						})
+					}
+				})
+			},
+			include: vetDetailInclude
+		})
+
+		if (newPhotoUrl && existingVet.photoUrl) {
+			await removeFile(existingVet.photoUrl)
+		}
+
+		return formatVetProfile(updatedVet)
 	}
 
 	async delete(id) {

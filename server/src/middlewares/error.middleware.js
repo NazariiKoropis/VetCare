@@ -1,7 +1,12 @@
+import fs from 'fs/promises'
 import ApiError from '#utils/api-error.js'
 import { ZodError } from 'zod'
 
-const errorMiddleware = (err, req, res, next) => {
+const errorMiddleware = async (err, req, res, next) => {
+	if (req.file?.path) {
+		await fs.unlink(req.file.path).catch(() => {})
+	}
+
 	// 1. If this is our controlled error via ApiError
 	if (err instanceof ApiError) {
 		return res.status(err.status).json({
@@ -23,6 +28,7 @@ const errorMiddleware = (err, req, res, next) => {
 			}))
 		})
 	}
+
 	// 3. If this is a Prisma specific error
 	if (err.code === 'P2002') {
 		const target = Array.isArray(err.meta?.target)

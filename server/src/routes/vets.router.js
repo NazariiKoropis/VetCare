@@ -11,31 +11,29 @@ import { createSchema, updateSchema } from '#validations/vets.validation.js'
 
 const VetsRouter = Router()
 
-
 VetsRouter.get('/', vetsController.getAll)
 VetsRouter.get('/:id', validateId, vetsController.getVetById)
 
+VetsRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
+
 VetsRouter.post('/',
-	authMiddleware,
-	roleMiddleware([Role.ADMIN]),
 	uploadVetPhoto.single('photo'),
 	parseFormDataJson,
 	validate(createSchema),
-	vetsController.create)
+	vetsController.create
+)
 
 VetsRouter.put('/:id',
-	authMiddleware,
-	roleMiddleware([Role.ADMIN]),
 	validateId,
 	uploadVetPhoto.single('photo'),
 	parseFormDataJson,
 	validate(updateSchema),
-	vetsController.update)
+	vetsController.update
+)
 
 VetsRouter.delete('/:id',
-	authMiddleware,
-	roleMiddleware([Role.ADMIN]),
 	validateId,
-	vetsController.delete)
+	vetsController.delete
+)
 
 export default VetsRouter

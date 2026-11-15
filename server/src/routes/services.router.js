@@ -11,9 +11,11 @@ const ServicesRouter = Router()
 
 ServicesRouter.get('/', servicesController.getAll)
 ServicesRouter.get('/:id', validateId, servicesController.getById)
-ServicesRouter.post('/', authMiddleware, roleMiddleware([Role.ADMIN]), validate(createSchema), servicesController.create)
-ServicesRouter.put('/:id', authMiddleware, roleMiddleware([Role.ADMIN]), validateId,
-	validate(updateSchema), servicesController.update)
-ServicesRouter.delete('/:id', authMiddleware, roleMiddleware([Role.ADMIN]), validateId, servicesController.delete)
+
+ServicesRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
+
+ServicesRouter.post('/', validate(createSchema), servicesController.create)
+ServicesRouter.put('/:id', validateId, validate(updateSchema), servicesController.update)
+ServicesRouter.delete('/:id', validateId, servicesController.delete)
 
 export default ServicesRouter

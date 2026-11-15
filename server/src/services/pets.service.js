@@ -2,6 +2,7 @@ import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
 import { assertOwnerOrStaff } from '#utils/access-control.js'
 import { removeFile } from '#utils/remove-file.js'
+import { formatService } from '#utils/format-service.js'
 
 class PetsService {
 	async getAllMyPets(ownerId) {
@@ -67,10 +68,7 @@ class PetsService {
 
 		const normalizedAppointments = pet.appointments.map((appointment) => ({
 			...appointment,
-			service: {
-				...appointment.service,
-				price: Number(appointment.service.price)
-			}
+			service: formatService(appointment.service)
 		}))
 
 		return {
@@ -91,7 +89,7 @@ class PetsService {
 				species,
 				breed: breed || null,
 				gender,
-				birthDate: birthDate ? new Date(birthDate) : null,
+				birthDate: birthDate ?? null,
 				weight: weight !== undefined && weight !== null ? weight : null,
 				microchipNumber: microchipNumber || null,
 				photoUrl,
@@ -106,9 +104,6 @@ class PetsService {
 		})
 
 		if (!pet) {
-			if (photoFile) {
-				await removeFile(`/uploads/pets/${photoFile.filename}`)
-			}
 			throw ApiError.notFound('Pet not found')
 		}
 
@@ -117,20 +112,22 @@ class PetsService {
 		const { birthDate, ...rest } = petData
 		const newPhotoUrl = photoFile ? `/uploads/pets/${photoFile.filename}` : undefined
 
-		if (newPhotoUrl && pet.photoUrl) {
-			await removeFile(pet.photoUrl)
-		}
-
-		return await prisma.pet.update({
+		const updatedPet = await prisma.pet.update({
 			where: { id },
 			data: {
 				...rest,
 				...(newPhotoUrl && { photoUrl: newPhotoUrl }),
 				...(birthDate !== undefined && {
-					birthDate: birthDate ? new Date(birthDate) : null
+					birthDate: birthDate ?? null
 				})
 			}
 		})
+
+		if (newPhotoUrl && pet.photoUrl) {
+			await removeFile(pet.photoUrl)
+		}
+
+		return updatedPet
 	}
 
 	async delete(id, requestingUser = null) {

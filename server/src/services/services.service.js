@@ -1,20 +1,16 @@
 import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
+import { formatService } from '#utils/format-service.js'
 
 class ServicesService {
 	async getAll() {
-
 		const services = await prisma.service.findMany({
 			orderBy: {
 				title: 'asc'
 			}
 		})
 
-		return services.map(service => ({
-			...service,
-			price: Number(service.price)
-		}))
-
+		return services.map(formatService)
 	}
 
 	async getById(id) {
@@ -26,10 +22,7 @@ class ServicesService {
 			throw ApiError.notFound('Service not found')
 		}
 
-		return {
-			...service,
-			price: Number(service.price)
-		}
+		return formatService(service)
 	}
 
 	async create(serviceData) {
@@ -58,14 +51,10 @@ class ServicesService {
 			}
 		})
 
-		return {
-			...createdService,
-			price: Number(createdService.price)
-		}
+		return formatService(createdService)
 	}
 
 	async update(id, serviceData) {
-
 		const service = await prisma.service.findUnique({
 			where: { id }
 		})
@@ -97,14 +86,10 @@ class ServicesService {
 			data: serviceData
 		})
 
-		return {
-			...updatedService,
-			price: Number(updatedService.price)
-		}
+		return formatService(updatedService)
 	}
 
 	async delete(id) {
-
 		const service = await prisma.service.findUnique({
 			where: { id },
 			include: {

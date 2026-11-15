@@ -10,8 +10,11 @@ import { createSchema, updateSchema } from '#validations/tags.validation.js'
 const TagsRouter = Router()
 
 TagsRouter.get('/', tagsController.getAll)
-TagsRouter.post('/', authMiddleware, roleMiddleware([Role.ADMIN]), validate(createSchema), tagsController.create)
-TagsRouter.put('/:id', authMiddleware, roleMiddleware([Role.ADMIN]), validateId, validate(updateSchema), tagsController.update)
-TagsRouter.delete('/:id', authMiddleware, roleMiddleware([Role.ADMIN]), validateId, tagsController.delete)
+
+TagsRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
+
+TagsRouter.post('/', validate(createSchema), tagsController.create)
+TagsRouter.put('/:id', validateId, validate(updateSchema), tagsController.update)
+TagsRouter.delete('/:id', validateId, tagsController.delete)
 
 export default TagsRouter

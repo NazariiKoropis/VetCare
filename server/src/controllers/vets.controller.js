@@ -1,24 +1,65 @@
 import { vetsService } from '#services/vets.service.js'
 
 class VetsController {
-	getAllMyPets = async (req, res) => {
+	getAll = async (req, res) => {
+		const vets = await vetsService.getAll(req.query)
 
+		res.status(200).json({
+			success: true,
+			message: 'Veterinarians fetched successfully',
+			data: {
+				vets
+			}
+		})
 	}
 
-	getPetById = async (req, res) => {
+	getVetById = async (req, res) => {
+		const { id } = req.params
+		const vet = await vetsService.getVetById(id)
 
+		res.status(200).json({
+			success: true,
+			message: 'Veterinarian profile fetched successfully',
+			data: {
+				vet
+			}
+		})
 	}
 
 	create = async (req, res) => {
+		const vet = await vetsService.create(req.body, req.file)
 
+		res.status(201).json({
+			success: true,
+			message: 'Veterinarian created successfully',
+			data: {
+				vet
+			}
+		})
 	}
 
 	update = async (req, res) => {
+		const { id } = req.params
+		const vet = await vetsService.update(id, req.body, req.file)
 
+		res.status(200).json({
+			success: true,
+			message: 'Veterinarian profile updated successfully',
+			data: {
+				vet
+			}
+		})
 	}
 
 	delete = async (req, res) => {
+		const { id } = req.params
+		await vetsService.delete(id)
 
+		res.status(200).json({
+			success: true,
+			message: 'Veterinarian deleted successfully',
+			data: null
+		})
 	}
 }
 

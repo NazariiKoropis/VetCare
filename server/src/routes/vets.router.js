@@ -2,25 +2,40 @@ import { Router } from 'express'
 import { vetsController } from '#controllers/vets.controller.js'
 import { authMiddleware } from '#middlewares/auth.middleware.js'
 import validate from '#middlewares/validate.middleware.js'
-import { createSchema, updateSchema } from '#validations/pets.validation.js'
 import validateId from '#middlewares/validate-id.middleware.js'
-import { uploadPetPhoto } from '#middlewares/upload.middleware.js'
+import { uploadVetPhoto } from '#middlewares/upload.middleware.js'
 import { parseFormDataJson } from '#middlewares/parse-form-data.middleware.js'
 import { roleMiddleware } from '#middlewares/role.middleware.js'
 import { Role } from '@prisma/client'
-
+import { createSchema, updateSchema } from '#validations/vets.validation.js'
 
 const VetsRouter = Router()
 
-VetsRouter.use(authMiddleware)
 
-VetsRouter.post('/', roleMiddleware([Role.ADMIN]), vetsController.create)
+VetsRouter.get('/', vetsController.getAll)
+VetsRouter.get('/:id', validateId, vetsController.getVetById)
 
-VetsRouter.get('/my', vetsController.getAllMyPets)
-VetsRouter.get('/:id', vetsController.getPetById)
+VetsRouter.post('/',
+	authMiddleware,
+	roleMiddleware([Role.ADMIN]),
+	uploadVetPhoto.single('photo'),
+	parseFormDataJson,
+	validate(createSchema),
+	vetsController.create)
 
-VetsRouter.put('/:id', vetsController.update)
+VetsRouter.put('/:id',
+	authMiddleware,
+	roleMiddleware([Role.ADMIN]),
+	validateId,
+	uploadVetPhoto.single('photo'),
+	parseFormDataJson,
+	validate(updateSchema),
+	vetsController.update)
 
-VetsRouter.delete('/:id', vetsController.delete)
+VetsRouter.delete('/:id',
+	authMiddleware,
+	roleMiddleware([Role.ADMIN]),
+	validateId,
+	vetsController.delete)
 
 export default VetsRouter

@@ -12,7 +12,7 @@ import { createSchema, updateSchema } from '#validations/vets.validation.js'
 const VetsRouter = Router()
 
 VetsRouter.get('/', vetsController.getAll)
-VetsRouter.get('/:id', validateId, vetsController.getVetById)
+VetsRouter.get('/:id', validateId(), vetsController.getVetById)
 
 VetsRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 
@@ -24,7 +24,7 @@ VetsRouter.post('/',
 )
 
 VetsRouter.put('/:id',
-	validateId,
+	validateId(),
 	uploadVetPhoto.single('photo'),
 	parseFormDataJson,
 	validate(updateSchema),
@@ -32,7 +32,7 @@ VetsRouter.put('/:id',
 )
 
 VetsRouter.delete('/:id',
-	validateId,
+	validateId(),
 	vetsController.delete
 )
 

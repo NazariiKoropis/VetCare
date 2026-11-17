@@ -1,8 +1,8 @@
 import { idSchema } from '#validations/common.validation.js'
 
-const validateId = async (req, res, next) => {
+const validateId = (paramName = 'id') => async (req, res, next) => {
 	try {
-		req.params.id = await idSchema.parseAsync(req.params.id)
+		req.params[paramName] = await idSchema.parseAsync(req.params[paramName])
 		next()
 	} catch (error) {
 		next(error)

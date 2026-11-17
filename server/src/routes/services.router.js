@@ -10,12 +10,12 @@ import { createSchema, updateSchema } from '#validations/services.validation.js'
 const ServicesRouter = Router()
 
 ServicesRouter.get('/', servicesController.getAll)
-ServicesRouter.get('/:id', validateId, servicesController.getById)
+ServicesRouter.get('/:id', validateId(), servicesController.getById)
 
 ServicesRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 
 ServicesRouter.post('/', validate(createSchema), servicesController.create)
-ServicesRouter.put('/:id', validateId, validate(updateSchema), servicesController.update)
-ServicesRouter.delete('/:id', validateId, servicesController.delete)
+ServicesRouter.put('/:id', validateId(), validate(updateSchema), servicesController.update)
+ServicesRouter.delete('/:id', validateId(), servicesController.delete)
 
 export default ServicesRouter

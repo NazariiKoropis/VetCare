@@ -173,6 +173,7 @@ model Schedule {
 
   vet Veterinarian @relation(fields: [vetId], references: [userId], onDelete: Cascade)
 
+  @@unique([vetId, dayOfWeek])
   @@map("schedules")
 }
 

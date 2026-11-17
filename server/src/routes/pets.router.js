@@ -19,16 +19,16 @@ PetsRouter.post('/',
 )
 
 PetsRouter.get('/my', petsController.getAllMyPets)
-PetsRouter.get('/:id', validateId, petsController.getPetById)
+PetsRouter.get('/:id', validateId(), petsController.getPetById)
 
 PetsRouter.put('/:id',
-	validateId,
+	validateId(),
 	uploadPetPhoto.single('photo'),
 	parseFormDataJson,
 	validate(updateSchema),
 	petsController.update
 )
 
-PetsRouter.delete('/:id', validateId, petsController.delete)
+PetsRouter.delete('/:id', validateId(), petsController.delete)
 
 export default PetsRouter

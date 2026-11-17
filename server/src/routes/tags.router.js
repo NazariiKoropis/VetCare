@@ -14,7 +14,7 @@ TagsRouter.get('/', tagsController.getAll)
 TagsRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 
 TagsRouter.post('/', validate(createSchema), tagsController.create)
-TagsRouter.put('/:id', validateId, validate(updateSchema), tagsController.update)
-TagsRouter.delete('/:id', validateId, tagsController.delete)
+TagsRouter.put('/:id', validateId(), validate(updateSchema), tagsController.update)
+TagsRouter.delete('/:id', validateId(), tagsController.delete)
 
 export default TagsRouter

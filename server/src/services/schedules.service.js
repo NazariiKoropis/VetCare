@@ -1,7 +1,7 @@
 import { AppointmentStatus, DayOfWeek } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
-import { timeToMinutes } from '#utils/time-to-minutes.js'
+import { JS_DAY_TO_ENUM, timeToMinutes, intervalsOverlap } from '#utils/date-time.js'
 import { createSchema } from '#validations/schedules.validation.js'
 
 const DAY_ORDER = {
@@ -13,16 +13,6 @@ const DAY_ORDER = {
 	[DayOfWeek.SATURDAY]: 6,
 	[DayOfWeek.SUNDAY]: 7
 }
-
-const JS_DAY_TO_ENUM = [
-	DayOfWeek.SUNDAY,
-	DayOfWeek.MONDAY,
-	DayOfWeek.TUESDAY,
-	DayOfWeek.WEDNESDAY,
-	DayOfWeek.THURSDAY,
-	DayOfWeek.FRIDAY,
-	DayOfWeek.SATURDAY
-]
 
 class SchedulesService {
 	async #ensureVetExists(vetId) {
@@ -84,7 +74,7 @@ class SchedulesService {
 			const end = timeToMinutes(appt.endTime)
 
 			const isOutsideShift = start < shiftStart || end > shiftEnd
-			const isOverlappingBreak = hasBreak && start < breakEnd && end > breakStart
+			const isOverlappingBreak = hasBreak && intervalsOverlap(start, end, breakStart, breakEnd)
 
 			return isOutsideShift || isOverlappingBreak
 		})

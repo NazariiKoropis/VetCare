@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SLOT_STEP_MINUTES } from '#utils/date-time.js'
 
 const baseServiceFields = {
 	title: z
@@ -21,7 +22,12 @@ const baseServiceFields = {
 	durationMinutes: z
 		.number({ message: 'Duration must be a number' })
 		.int('Duration must be an integer')
-		.positive('Duration must be greater than 0'),
+		.min(SLOT_STEP_MINUTES, `Duration must be at least ${SLOT_STEP_MINUTES} minutes`)
+		.max(240, 'Duration must not exceed 240 minutes')
+		.refine(
+			(val) => val % SLOT_STEP_MINUTES === 0,
+			`Duration must be a multiple of ${SLOT_STEP_MINUTES} minutes`
+		),
 
 	category: z
 		.string({ message: 'Category is required' })

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Gender } from '@prisma/client'
+import { uuidField } from '#validations/common.validation.js'
 
 const baseVetFields = {
 	firstName: z
@@ -53,11 +54,11 @@ const baseVetFields = {
 		.optional(),
 
 	tagIds: z
-		.array(z.string().uuid('Invalid tag UUID'))
+		.array(uuidField('Tag ID'))
 		.optional(),
 
 	serviceIds: z
-		.array(z.string().uuid('Invalid service UUID'))
+		.array(uuidField('Service ID'))
 		.optional()
 }
 

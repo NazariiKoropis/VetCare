@@ -1,19 +1,10 @@
 import { z } from 'zod'
 import { DayOfWeek } from '@prisma/client'
-import { timeToMinutes } from '#utils/time-to-minutes.js'
-
-const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/
-
-const timeField = (label) =>
-	z
-		.string({ message: `${label} is required` })
-		.trim()
-		.regex(TIME_REGEX, `${label} must be in HH:mm format (00:00 - 23:59)`)
+import { timeToMinutes } from '#utils/date-time.js'
+import { uuidField, timeField } from '#validations/common.validation.js'
 
 const baseScheduleFields = {
-	vetId: z
-		.string({ message: 'Veterinarian ID is required' })
-		.uuid('Invalid veterinarian UUID'),
+	vetId: uuidField('Veterinarian ID'),
 
 	dayOfWeek: z.enum(DayOfWeek, {
 		message: 'Invalid day of week (must be MONDAY through SUNDAY)'

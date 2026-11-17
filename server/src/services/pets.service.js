@@ -1,4 +1,5 @@
 import { prisma } from '#configs/prisma.js'
+import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { assertOwnerOrStaff } from '#utils/access-control.js'
 import { removeFile } from '#utils/remove-file.js'
@@ -17,13 +18,7 @@ class PetsService {
 			where: { id },
 			include: {
 				owner: {
-					select: {
-						id: true,
-						firstName: true,
-						lastName: true,
-						email: true,
-						phone: true
-					}
+					select: ownerContactSelect
 				},
 				medicalRecords: {
 					orderBy: { appointment: { date: 'desc' } },
@@ -31,7 +26,7 @@ class PetsService {
 						vet: {
 							include: {
 								user: {
-									select: { firstName: true, lastName: true }
+									select: userBasicSelect
 								}
 							}
 						}
@@ -51,7 +46,7 @@ class PetsService {
 						vet: {
 							include: {
 								user: {
-									select: { firstName: true, lastName: true }
+									select: userBasicSelect
 								}
 							}
 						}

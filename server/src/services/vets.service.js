@@ -1,16 +1,13 @@
 import argon2 from 'argon2'
 import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
+import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { removeFile } from '#utils/remove-file.js'
 import { formatService } from '#utils/format-service.js'
 
 const vetUserSelect = {
-	id: true,
-	firstName: true,
-	lastName: true,
-	email: true,
-	phone: true,
+	...ownerContactSelect,
 	gender: true,
 	birthDate: true,
 	createdAt: true
@@ -29,11 +26,7 @@ const vetDetailInclude = {
 		orderBy: { createdAt: 'desc' },
 		include: {
 			user: {
-				select: {
-					id: true,
-					firstName: true,
-					lastName: true
-				}
+				select: userBasicSelect
 			}
 		}
 	}

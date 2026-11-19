@@ -3,7 +3,7 @@ import { schedulesService } from '#services/schedules.service.js'
 class SchedulesController {
 	getAll = async (req, res) => {
 		const { vetId } = req.params
-		const schedules = await schedulesService.getAllByVet(vetId)
+		const schedules = await schedulesService.getAllByVet(vetId, req.query)
 
 		res.status(200).json({
 			success: true,

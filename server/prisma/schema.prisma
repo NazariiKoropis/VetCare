@@ -28,16 +28,6 @@ enum AppointmentStatus {
   CANCELLED
 }
 
-enum DayOfWeek {
-  MONDAY
-  TUESDAY
-  WEDNESDAY
-  THURSDAY
-  FRIDAY
-  SATURDAY
-  SUNDAY
-}
-
 // ================= MODELS =================
 
 model User {
@@ -163,17 +153,17 @@ model VetService {
 }
 
 model Schedule {
-  id         String    @id @default(uuid())
+  id         String   @id @default(uuid())
   vetId      String
-  dayOfWeek  DayOfWeek
-  startTime  String    // Format "09:00"
-  endTime    String    // Format "18:00"
-  breakStart String?   // Format "13:00"
-  breakEnd   String?   // Format "14:00"
+  date       DateTime @db.Date
+  startTime  String   // Format "09:00"
+  endTime    String   // Format "18:00"
+  breakStart String?  // Format "13:00"
+  breakEnd   String?  // Format "14:00"
 
   vet Veterinarian @relation(fields: [vetId], references: [userId], onDelete: Cascade)
 
-  @@unique([vetId, dayOfWeek])
+  @@unique([vetId, date])
   @@map("schedules")
 }
 

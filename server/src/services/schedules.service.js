@@ -1,18 +1,8 @@
-import { AppointmentStatus, DayOfWeek } from '@prisma/client'
+import { AppointmentStatus } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
-import { JS_DAY_TO_ENUM, timeToMinutes, intervalsOverlap } from '#utils/date-time.js'
+import { parseDateOnly, timeToMinutes, intervalsOverlap } from '#utils/date-time.js'
 import { createSchema } from '#validations/schedules.validation.js'
-
-const DAY_ORDER = {
-	[DayOfWeek.MONDAY]: 1,
-	[DayOfWeek.TUESDAY]: 2,
-	[DayOfWeek.WEDNESDAY]: 3,
-	[DayOfWeek.THURSDAY]: 4,
-	[DayOfWeek.FRIDAY]: 5,
-	[DayOfWeek.SATURDAY]: 6,
-	[DayOfWeek.SUNDAY]: 7
-}
 
 class SchedulesService {
 	async #ensureVetExists(vetId) {
@@ -38,28 +28,23 @@ class SchedulesService {
 		return schedule
 	}
 
-	async #assertNoConflictingAppointments(vetId, dayOfWeek, newIntervals = null) {
-		const today = new Date()
-		today.setUTCHours(0, 0, 0, 0)
-
-		const upcomingAppointments = await prisma.appointment.findMany({
+	async #assertNoConflictingAppointments(vetId, date, newIntervals = null) {
+		const appointmentsOnDate = await prisma.appointment.findMany({
 			where: {
 				vetId,
-				date: { gte: today },
+				date,
 				status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] }
 			},
-			select: { date: true, startTime: true, endTime: true }
+			select: { startTime: true, endTime: true }
 		})
 
-		const appointmentsOnDay = upcomingAppointments.filter(
-			(appt) => JS_DAY_TO_ENUM[appt.date.getUTCDay()] === dayOfWeek
-		)
+		if (appointmentsOnDate.length === 0) return
 
-		if (appointmentsOnDay.length === 0) return
+		const dateLabel = date.toISOString().split('T')[0]
 
 		if (!newIntervals) {
 			throw ApiError.conflict(
-				`Cannot delete ${dayOfWeek} shift because there are upcoming appointments scheduled on this day`
+				`Cannot delete shift on ${dateLabel} because there are upcoming appointments scheduled on this date`
 			)
 		}
 
@@ -69,7 +54,7 @@ class SchedulesService {
 		const breakStart = hasBreak ? timeToMinutes(newIntervals.breakStart) : null
 		const breakEnd = hasBreak ? timeToMinutes(newIntervals.breakEnd) : null
 
-		const hasConflict = appointmentsOnDay.some((appt) => {
+		const hasConflict = appointmentsOnDate.some((appt) => {
 			const start = timeToMinutes(appt.startTime)
 			const end = timeToMinutes(appt.endTime)
 
@@ -81,30 +66,48 @@ class SchedulesService {
 
 		if (hasConflict) {
 			throw ApiError.conflict(
-				`Cannot update ${dayOfWeek} shift because existing upcoming appointments conflict with the new hours or break`
+				`Cannot update shift on ${dateLabel} because existing upcoming appointments conflict with the new hours or break`
 			)
 		}
 	}
 
-	async getAllByVet(vetId) {
+	async getAllByVet(vetId, query = {}) {
 		await this.#ensureVetExists(vetId)
 
-		const schedules = await prisma.schedule.findMany({
-			where: { vetId }
-		})
+		const { from, to } = query
+		const dateFilter = {}
 
-		return schedules.sort(
-			(a, b) => DAY_ORDER[a.dayOfWeek] - DAY_ORDER[b.dayOfWeek]
-		)
+		if (from) dateFilter.gte = parseDateOnly(from)
+		if (to) dateFilter.lte = parseDateOnly(to)
+
+		return await prisma.schedule.findMany({
+			where: {
+				vetId,
+				...(Object.keys(dateFilter).length > 0 && { date: dateFilter })
+			},
+			orderBy: { date: 'asc' }
+		})
 	}
 
 	async create(scheduleData) {
-		const { vetId, dayOfWeek, startTime, endTime, breakStart = null, breakEnd = null } = scheduleData
+		const { vetId, date, startTime, endTime, breakStart = null, breakEnd = null } = scheduleData
 
 		await this.#ensureVetExists(vetId)
 
+		const parsedDate = parseDateOnly(date)
+
+		const existing = await prisma.schedule.findUnique({
+			where: {
+				vetId_date: { vetId, date: parsedDate }
+			}
+		})
+
+		if (existing) {
+			throw ApiError.conflict(`Work shift for ${date} already exists`)
+		}
+
 		return await prisma.schedule.create({
-			data: { vetId, dayOfWeek, startTime, endTime, breakStart, breakEnd }
+			data: { vetId, date: parsedDate, startTime, endTime, breakStart, breakEnd }
 		})
 	}
 
@@ -113,16 +116,18 @@ class SchedulesService {
 
 		const merged = {
 			vetId: existing.vetId,
-			dayOfWeek: existing.dayOfWeek,
 			startTime: scheduleData.startTime ?? existing.startTime,
 			endTime: scheduleData.endTime ?? existing.endTime,
 			breakStart: scheduleData.breakStart !== undefined ? scheduleData.breakStart : existing.breakStart,
 			breakEnd: scheduleData.breakEnd !== undefined ? scheduleData.breakEnd : existing.breakEnd
 		}
 
-		await createSchema.parseAsync(merged)
+		const validation = createSchema.omit({ date: true }).safeParse(merged)
+		if (!validation.success) {
+			throw validation.error
+		}
 
-		await this.#assertNoConflictingAppointments(existing.vetId, existing.dayOfWeek, merged)
+		await this.#assertNoConflictingAppointments(existing.vetId, existing.date, merged)
 
 		return await prisma.schedule.update({
 			where: { id },
@@ -138,7 +143,7 @@ class SchedulesService {
 	async delete(id) {
 		const existing = await this.#findScheduleOrThrow(id)
 
-		await this.#assertNoConflictingAppointments(existing.vetId, existing.dayOfWeek)
+		await this.#assertNoConflictingAppointments(existing.vetId, existing.date)
 
 		await prisma.schedule.delete({
 			where: { id }

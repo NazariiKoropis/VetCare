@@ -6,7 +6,6 @@ import { formatService } from '#utils/format-service.js'
 import { assertOwnerOrStaff, assertAppointmentAccess } from '#utils/access-control.js'
 import {
 	SLOT_STEP_MINUTES,
-	JS_DAY_TO_ENUM,
 	timeToMinutes,
 	minutesToTime,
 	parseDateOnly,
@@ -85,11 +84,9 @@ class AppointmentsService {
 			throw ApiError.badRequest('Selected veterinarian does not provide this service or does not exist')
 		}
 
-		const dayOfWeek = JS_DAY_TO_ENUM[parsedDate.getUTCDay()]
-
 		const schedule = await prisma.schedule.findUnique({
 			where: {
-				vetId_dayOfWeek: { vetId, dayOfWeek }
+				vetId_date: { vetId, date: parsedDate }
 			}
 		})
 

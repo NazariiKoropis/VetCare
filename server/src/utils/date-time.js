@@ -1,19 +1,7 @@
-import { DayOfWeek } from '@prisma/client'
-
 const SLOT_STEP_MINUTES = 15
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
 const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/
-
-const JS_DAY_TO_ENUM = [
-	DayOfWeek.SUNDAY,
-	DayOfWeek.MONDAY,
-	DayOfWeek.TUESDAY,
-	DayOfWeek.WEDNESDAY,
-	DayOfWeek.THURSDAY,
-	DayOfWeek.FRIDAY,
-	DayOfWeek.SATURDAY
-]
 
 const timeToMinutes = (timeStr) => {
 	const [hours, minutes] = timeStr.split(':').map(Number)
@@ -62,7 +50,6 @@ export {
 	SLOT_STEP_MINUTES,
 	DATE_REGEX,
 	TIME_REGEX,
-	JS_DAY_TO_ENUM,
 	timeToMinutes,
 	minutesToTime,
 	parseDateOnly,

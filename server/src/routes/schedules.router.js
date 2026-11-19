@@ -5,13 +5,16 @@ import validate from '#middlewares/validate.middleware.js'
 import validateId from '#middlewares/validate-id.middleware.js'
 import { roleMiddleware } from '#middlewares/role.middleware.js'
 import { Role } from '@prisma/client'
-import { createSchema, updateSchema } from '#validations/schedules.validation.js'
+import { createSchema, updateSchema, scheduleQuerySchema } from '#validations/schedules.validation.js'
 
 const SchedulesRouter = Router()
 
-SchedulesRouter.get('/:vetId',
+SchedulesRouter.get(
+	'/:vetId',
 	validateId('vetId'),
-	schedulesController.getAll)
+	validate(scheduleQuerySchema, 'query'),
+	schedulesController.getAll
+)
 
 SchedulesRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 

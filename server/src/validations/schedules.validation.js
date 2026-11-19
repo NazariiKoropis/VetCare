@@ -1,14 +1,11 @@
 import { z } from 'zod'
-import { DayOfWeek } from '@prisma/client'
-import { timeToMinutes } from '#utils/date-time.js'
-import { uuidField, timeField } from '#validations/common.validation.js'
+import { isTodayOrFuture, timeToMinutes } from '#utils/date-time.js'
+import { dateStringField, timeField, uuidField } from '#validations/common.validation.js'
 
 const baseScheduleFields = {
 	vetId: uuidField('Veterinarian ID'),
 
-	dayOfWeek: z.enum(DayOfWeek, {
-		message: 'Invalid day of week (must be MONDAY through SUNDAY)'
-	}),
+	date: dateStringField.refine(isTodayOrFuture, 'Schedule date cannot be in the past'),
 
 	startTime: timeField('Start time'),
 	endTime: timeField('End time'),
@@ -76,8 +73,18 @@ const createSchema = z.object(baseScheduleFields).superRefine(validateTimeLogic)
 
 const updateSchema = z
 	.object(baseScheduleFields)
-	.omit({ vetId: true, dayOfWeek: true })
+	.omit({ vetId: true, date: true })
 	.partial()
 	.superRefine(validateTimeLogic)
 
-export { createSchema, updateSchema }
+const scheduleQuerySchema = z
+	.object({
+		from: dateStringField.optional(),
+		to: dateStringField.optional()
+	})
+	.refine((data) => !data.from || !data.to || data.from <= data.to, {
+		message: '"from" date must not be later than "to" date',
+		path: ['to']
+	})
+
+export { createSchema, updateSchema, scheduleQuerySchema }

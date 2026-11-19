@@ -6,6 +6,7 @@ import PetsRouter from '#routes/pets.router.js'
 import VetsRouter from '#routes/vets.router.js'
 import SchedulesRouter from '#routes/schedules.router.js'
 import AppointmentsRouter from '#routes/appointments.router.js'
+import MedicalRecordsRouter from '#routes/medical-records.router.js'
 
 const router = Router()
 
@@ -16,5 +17,7 @@ router.use('/pets', PetsRouter)
 router.use('/vets', VetsRouter)
 router.use('/schedules', SchedulesRouter)
 router.use('/appointments', AppointmentsRouter)
+router.use('/medical-records', MedicalRecordsRouter)
+
 
 export default router

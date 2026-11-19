@@ -7,16 +7,21 @@ import ApiError from '#utils/api-error.js'
 const __dirname = dirname(import.meta.filename)
 const UPLOADS_ROOT = path.resolve(__dirname, '../../uploads')
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
-const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp']
+const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp']
+
+const RECORD_MIME_TYPES = [...IMAGE_MIME_TYPES, 'application/pdf']
+const RECORD_EXTENSIONS = [...IMAGE_EXTENSIONS, '.pdf']
+
 const MIME_TO_EXT = {
 	'image/jpeg': '.jpg',
 	'image/jpg': '.jpg',
 	'image/png': '.png',
-	'image/webp': '.webp'
+	'image/webp': '.webp',
+	'application/pdf': '.pdf'
 }
 
-const createDiskStorage = (subfolder, prefix) =>
+const createDiskStorage = (subfolder, prefix, allowedExtensions = IMAGE_EXTENSIONS) =>
 	multer.diskStorage({
 		destination: (req, file, cb) => {
 			const targetDir = path.resolve(UPLOADS_ROOT, subfolder)
@@ -32,21 +37,33 @@ const createDiskStorage = (subfolder, prefix) =>
 		filename: (req, file, cb) => {
 			const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`
 			const rawExt = path.extname(file.originalname).toLowerCase()
-			const ext = ALLOWED_EXTENSIONS.includes(rawExt) ? rawExt : (MIME_TO_EXT[file.mimetype] || '.jpg')
+			const ext = allowedExtensions.includes(rawExt) ? rawExt : (MIME_TO_EXT[file.mimetype] || '.jpg')
 
 			cb(null, `${prefix}-${uniqueSuffix}${ext}`)
 		}
 	})
 
-const imageFileFilter = (req, file, cb) => {
+const createFileFilter = (allowedMimes, allowedExts, errorMessage) => (req, file, cb) => {
 	const ext = path.extname(file.originalname).toLowerCase()
 
-	if (ALLOWED_MIME_TYPES.includes(file.mimetype) && ALLOWED_EXTENSIONS.includes(ext)) {
+	if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
 		cb(null, true)
 	} else {
-		cb(ApiError.badRequest('Invalid file format. Only JPG, PNG, and WEBP images are allowed'), false)
+		cb(ApiError.badRequest(errorMessage), false)
 	}
 }
+
+const imageFileFilter = createFileFilter(
+	IMAGE_MIME_TYPES,
+	IMAGE_EXTENSIONS,
+	'Invalid file format. Only JPG, PNG, and WEBP images are allowed'
+)
+
+const recordFileFilter = createFileFilter(
+	RECORD_MIME_TYPES,
+	RECORD_EXTENSIONS,
+	'Invalid file format. Only JPG, PNG, WEBP images and PDF documents are allowed'
+)
 
 const uploadVetPhoto = multer({
 	storage: createDiskStorage('vets', 'vet'),
@@ -64,4 +81,12 @@ const uploadPetPhoto = multer({
 	}
 })
 
-export { uploadVetPhoto, uploadPetPhoto }
+const uploadRecordFiles = multer({
+	storage: createDiskStorage('records', 'record', RECORD_EXTENSIONS),
+	fileFilter: recordFileFilter,
+	limits: {
+		fileSize: 10 * 1024 * 1024 // 10MB limit per file for scans/PDFs
+	}
+})
+
+export { uploadVetPhoto, uploadPetPhoto, uploadRecordFiles }

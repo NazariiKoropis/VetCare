@@ -21,7 +21,7 @@ const vetListInclude = {
 
 const vetDetailInclude = {
 	...vetListInclude,
-	schedules: { orderBy: { dayOfWeek: 'asc' } },
+	schedules: { orderBy: { date: 'asc' } },
 	reviews: {
 		orderBy: { createdAt: 'desc' },
 		include: {

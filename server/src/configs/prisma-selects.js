@@ -10,4 +10,33 @@ const ownerContactSelect = {
 	phone: true
 }
 
-export { userBasicSelect, ownerContactSelect }
+const vetBasicSelect = {
+	userId: true,
+	specialization: true,
+	photoUrl: true,
+	user: {
+		select: userBasicSelect
+	}
+}
+
+const serviceBasicSelect = {
+	id: true,
+	title: true,
+	price: true,
+	durationMinutes: true,
+	category: true
+}
+
+const petBasicSelect = {
+	id: true,
+	name: true,
+	species: true,
+	breed: true,
+	photoUrl: true,
+	ownerId: true,
+	owner: {
+		select: ownerContactSelect
+	}
+}
+
+export { userBasicSelect, ownerContactSelect, vetBasicSelect, serviceBasicSelect, petBasicSelect }

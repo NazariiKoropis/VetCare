@@ -1,9 +1,9 @@
 import { AppointmentStatus, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
-import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
+import { petBasicSelect, vetBasicSelect, serviceBasicSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { formatService } from '#utils/format-service.js'
-import { removeFile } from '#utils/remove-file.js'
+import { removeFiles } from '#utils/remove-file.js'
 import {
 	assertMedicalRecordReadAccess,
 	assertMedicalRecordWriteAccess
@@ -12,43 +12,18 @@ import {
 const medicalRecordInclude = {
 	appointment: {
 		include: {
-			service: {
-				select: {
-					id: true,
-					title: true,
-					price: true,
-					durationMinutes: true,
-					category: true
-				}
-			}
+			service: { select: serviceBasicSelect }
 		}
 	},
 	pet: {
 		select: {
-			id: true,
-			name: true,
-			species: true,
-			breed: true,
+			...petBasicSelect,
 			gender: true,
 			birthDate: true,
-			weight: true,
-			photoUrl: true,
-			ownerId: true,
-			owner: {
-				select: ownerContactSelect
-			}
+			weight: true
 		}
 	},
-	vet: {
-		select: {
-			userId: true,
-			specialization: true,
-			photoUrl: true,
-			user: {
-				select: userBasicSelect
-			}
-		}
-	}
+	vet: { select: vetBasicSelect }
 }
 
 const formatMedicalRecord = (record) => ({
@@ -62,11 +37,6 @@ const formatMedicalRecord = (record) => ({
 			}
 		: null
 })
-
-const removeFiles = async (filePaths = []) => {
-	if (!filePaths.length) return
-	await Promise.all(filePaths.map((filePath) => removeFile(filePath)))
-}
 
 class MedicalRecordsService {
 	async create(user, data, files = []) {

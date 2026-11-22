@@ -126,17 +126,7 @@ class ReviewsService {
 
 		await this.#ensureVetExists(vetId)
 
-		const existing = await prisma.review.findUnique({
-			where: {
-				userId_vetId: { userId, vetId }
-			},
-			select: { id: true }
-		})
-
-		if (existing) {
-			throw ApiError.conflict('You have already reviewed this veterinarian')
-		}
-
+		// Uniqueness (userId, vetId) is enforced by the DB; P2002 is mapped to 409 in error.middleware.js
 		await this.#assertEligibleAndValidateServices(userId, vetId, serviceIds)
 
 		const created = await prisma.$transaction(async (tx) => {

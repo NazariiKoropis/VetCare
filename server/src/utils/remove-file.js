@@ -18,4 +18,10 @@ const removeFile = async (fileUrl) => {
 	await fs.unlink(fullPath).catch(() => {})
 }
 
-export { removeFile }
+const removeFiles = async (fileUrls = []) => {
+	if (!Array.isArray(fileUrls) || fileUrls.length === 0) return
+
+	await Promise.all(fileUrls.map((fileUrl) => removeFile(fileUrl)))
+}
+
+export { removeFile, removeFiles }

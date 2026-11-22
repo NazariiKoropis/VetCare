@@ -1,6 +1,6 @@
 import { AppointmentStatus, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
-import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
+import { petBasicSelect, vetBasicSelect, serviceBasicSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { formatService } from '#utils/format-service.js'
 import { assertOwnerOrStaff, assertAppointmentAccess } from '#utils/access-control.js'
@@ -25,38 +25,9 @@ const TERMINAL_STATUSES = [
 ]
 
 const appointmentInclude = {
-	pet: {
-		select: {
-			id: true,
-			name: true,
-			species: true,
-			breed: true,
-			photoUrl: true,
-			ownerId: true,
-			owner: {
-				select: ownerContactSelect
-			}
-		}
-	},
-	vet: {
-		select: {
-			userId: true,
-			specialization: true,
-			photoUrl: true,
-			user: {
-				select: userBasicSelect
-			}
-		}
-	},
-	service: {
-		select: {
-			id: true,
-			title: true,
-			price: true,
-			durationMinutes: true,
-			category: true
-		}
-	},
+	pet: { select: petBasicSelect },
+	vet: { select: vetBasicSelect },
+	service: { select: serviceBasicSelect },
 	medicalRecord: {
 		select: {
 			id: true

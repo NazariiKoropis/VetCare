@@ -50,7 +50,7 @@ class TagsService {
 			where: { id }
 		})
 
-		return { id }
+		return null
 	}
 }
 

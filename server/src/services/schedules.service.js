@@ -94,20 +94,9 @@ class SchedulesService {
 
 		await this.#ensureVetExists(vetId)
 
-		const parsedDate = parseDateOnly(date)
-
-		const existing = await prisma.schedule.findUnique({
-			where: {
-				vetId_date: { vetId, date: parsedDate }
-			}
-		})
-
-		if (existing) {
-			throw ApiError.conflict(`Work shift for ${date} already exists`)
-		}
-
+		// Uniqueness (vetId, date) is enforced by the DB; P2002 is mapped to 409 in error.middleware.js
 		return await prisma.schedule.create({
-			data: { vetId, date: parsedDate, startTime, endTime, breakStart, breakEnd }
+			data: { vetId, date: parseDateOnly(date), startTime, endTime, breakStart, breakEnd }
 		})
 	}
 

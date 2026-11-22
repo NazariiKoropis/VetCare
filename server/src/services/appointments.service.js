@@ -271,8 +271,12 @@ class AppointmentsService {
 			where.pet = { ownerId: user.id }
 		} else if (user.role === Role.VET) {
 			where.vetId = user.id
-		} else if (vetId) {
-			where.vetId = vetId
+		} else if (user.role === Role.ADMIN) {
+			if (vetId) {
+				where.vetId = vetId
+			}
+		} else {
+			throw ApiError.forbidden('Access denied')
 		}
 
 		if (petId) {

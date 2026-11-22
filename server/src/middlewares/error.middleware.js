@@ -1,13 +1,38 @@
 import fs from 'fs/promises'
-import ApiError from '#utils/api-error.js'
+import multer from 'multer'
 import { ZodError } from 'zod'
+import ApiError from '#utils/api-error.js'
 
-const errorMiddleware = async (err, req, res, next) => {
+const cleanupUploadedFiles = async (req) => {
+	const pathsToDelete = []
+
 	if (req.file?.path) {
-		await fs.unlink(req.file.path).catch(() => {})
+		pathsToDelete.push(req.file.path)
 	}
 
-	// 1. If this is our controlled error via ApiError
+	if (Array.isArray(req.files)) {
+		for (const file of req.files) {
+			if (file?.path) pathsToDelete.push(file.path)
+		}
+	} else if (req.files && typeof req.files === 'object') {
+		for (const fileList of Object.values(req.files)) {
+			if (Array.isArray(fileList)) {
+				for (const file of fileList) {
+					if (file?.path) pathsToDelete.push(file.path)
+				}
+			}
+		}
+	}
+
+	if (pathsToDelete.length > 0) {
+		await Promise.all(pathsToDelete.map((filePath) => fs.unlink(filePath).catch(() => {})))
+	}
+}
+
+const errorMiddleware = async (err, req, res, next) => {
+	await cleanupUploadedFiles(req)
+
+	// 1. Controlled application error via ApiError
 	if (err instanceof ApiError) {
 		return res.status(err.status).json({
 			success: false,
@@ -16,20 +41,29 @@ const errorMiddleware = async (err, req, res, next) => {
 		})
 	}
 
-	// 2. If this is an input validation error from Zod
+	// 2. Multer upload error (size, count, unexpected field)
+	if (err instanceof multer.MulterError) {
+		return res.status(400).json({
+			success: false,
+			message: err.message,
+			errors: err.field ? [{ field: err.field, message: err.message }] : []
+		})
+	}
+
+	// 3. Input validation error from Zod
 	if (err instanceof ZodError) {
 		const issues = err.issues || err.errors || []
 		return res.status(400).json({
 			success: false,
 			message: 'Input validation error',
-			errors: issues.map(e => ({
+			errors: issues.map((e) => ({
 				field: e.path.join('.'),
 				message: e.message
 			}))
 		})
 	}
 
-	// 3. If this is a Prisma specific error
+	// 4. Prisma-specific errors
 	if (err.code === 'P2002') {
 		const target = Array.isArray(err.meta?.target)
 			? err.meta.target.join(', ')

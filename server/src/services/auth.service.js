@@ -10,11 +10,6 @@ class AuthService {
 	async register(userData, device) {
 		const { email, password, firstName, lastName, phone, gender, birthDate } = userData
 
-		const candidate = await prisma.user.findUnique({ where: { email } })
-		if (candidate) {
-			throw ApiError.conflict('User with this email already exists')
-		}
-
 		const passwordHash = await argon2.hash(password)
 
 		const data = {
@@ -28,34 +23,36 @@ class AuthService {
 			role: Role.CLIENT
 		}
 
-		const user = await prisma.user.create({
-			data,
-			select: {
-				id: true,
-				email: true,
-				firstName: true,
-				lastName: true,
-				role: true,
-				createdAt: true
-			}
-		})
+		return await prisma.$transaction(async (tx) => {
+			const user = await tx.user.create({
+				data,
+				select: {
+					id: true,
+					email: true,
+					firstName: true,
+					lastName: true,
+					role: true,
+					createdAt: true
+				}
+			})
 
-		const tokens = tokenService.generateTokens({
-			id: user.id,
-			email: user.email,
-			role: user.role
-		})
+			const tokens = tokenService.generateTokens({
+				id: user.id,
+				email: user.email,
+				role: user.role
+			})
 
-		await prisma.session.create({
-			data: {
-				userId: user.id,
-				token: tokens.refreshToken,
-				device,
-				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
-			}
-		})
+			await tx.session.create({
+				data: {
+					userId: user.id,
+					token: tokens.refreshToken,
+					device,
+					expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
+				}
+			})
 
-		return { user, ...tokens }
+			return { user, ...tokens }
+		})
 	}
 
 	async login(email, password, device) {

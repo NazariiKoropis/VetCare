@@ -30,7 +30,7 @@ const baseVetFields = {
 
 	birthDate: z.coerce
 		.date({ message: 'Invalid birth date format' })
-		.max(new Date(), 'Birth date cannot be in the future')
+		.refine((date) => date <= new Date(), 'Birth date cannot be in the future')
 		.nullable()
 		.optional(),
 
@@ -42,7 +42,7 @@ const baseVetFields = {
 
 	hireDate: z.coerce
 		.date({ message: 'Invalid hire date format' })
-		.max(new Date(), 'Hire date cannot be in the future')
+		.refine((date) => date <= new Date(), 'Hire date cannot be in the future')
 		.nullable()
 		.optional(),
 
@@ -81,4 +81,9 @@ const createSchema = z.object({
 
 const updateSchema = z.object(baseVetFields).partial()
 
-export { createSchema, updateSchema }
+const vetsQuerySchema = z.object({
+	tagId: uuidField('Tag ID').optional(),
+	serviceId: uuidField('Service ID').optional()
+})
+
+export { createSchema, updateSchema, vetsQuerySchema }

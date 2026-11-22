@@ -29,7 +29,7 @@ const basePetFields = {
 
 	birthDate: z.coerce
 		.date({ message: 'Invalid date format' })
-		.max(new Date(), 'Birth date cannot be in the future')
+		.refine((date) => date <= new Date(), 'Birth date cannot be in the future')
 		.nullable()
 		.optional(),
 

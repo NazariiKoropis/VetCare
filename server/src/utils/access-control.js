@@ -6,9 +6,15 @@ const assertOwnerOrStaff = (resourceOwnerId, user, entityName = 'resource') => {
 		throw ApiError.unauthorized('User is not authenticated')
 	}
 
-	if (user.role === Role.CLIENT && resourceOwnerId !== user.id) {
-		throw ApiError.forbidden(`Access denied. You do not own this ${entityName}`)
+	if (user.role === Role.ADMIN || user.role === Role.VET) {
+		return
 	}
+
+	if (user.role === Role.CLIENT && resourceOwnerId === user.id) {
+		return
+	}
+
+	throw ApiError.forbidden(`Access denied. You do not own this ${entityName}`)
 }
 
 const assertAppointmentAccess = (appointment, user) => {
@@ -16,13 +22,19 @@ const assertAppointmentAccess = (appointment, user) => {
 		throw ApiError.unauthorized('User is not authenticated')
 	}
 
-	if (user.role === Role.CLIENT && appointment.pet.ownerId !== user.id) {
-		throw ApiError.forbidden('You do not have access to this appointment')
+	if (user.role === Role.ADMIN) {
+		return
 	}
 
-	if (user.role === Role.VET && appointment.vetId !== user.id) {
-		throw ApiError.forbidden('You do not have access to this appointment')
+	if (user.role === Role.CLIENT && appointment?.pet?.ownerId === user.id) {
+		return
 	}
+
+	if (user.role === Role.VET && appointment?.vetId === user.id) {
+		return
+	}
+
+	throw ApiError.forbidden('You do not have access to this appointment')
 }
 
 const assertMedicalRecordReadAccess = (record, user) => {

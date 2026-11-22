@@ -205,16 +205,19 @@ model MedicalRecord {
 }
 
 model Review {
-  id        String   @id @default(uuid())
-  userId    String
-  vetId     String
-  rating    Int      @default(5)
-  title     String?
-  comment   String?
-  createdAt DateTime @default(now())
+  id         String   @id @default(uuid())
+  userId     String
+  vetId      String
+  rating     Int      @default(5)
+  title      String?
+  comment    String?
+  serviceIds String[] @default([]) @map("service_ids")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   vet  Veterinarian @relation(fields: [vetId], references: [userId], onDelete: Cascade)
 
+  @@unique([userId, vetId])
   @@map("reviews")
 }

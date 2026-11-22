@@ -1,0 +1,233 @@
+import { AppointmentStatus, Role } from '@prisma/client'
+import { prisma } from '#configs/prisma.js'
+import { userBasicSelect } from '#configs/prisma-selects.js'
+import ApiError from '#utils/api-error.js'
+
+const reviewInclude = {
+	user: {
+		select: userBasicSelect
+	},
+	vet: {
+		select: {
+			userId: true,
+			specialization: true,
+			photoUrl: true,
+			user: {
+				select: userBasicSelect
+			}
+		}
+	}
+}
+
+class ReviewsService {
+	async #recalculateVetRating(tx, vetId) {
+		const aggregation = await tx.review.aggregate({
+			where: { vetId },
+			_avg: { rating: true }
+		})
+
+		const avgRating = aggregation._avg.rating
+			? Number(aggregation._avg.rating.toFixed(2))
+			: 0
+
+		await tx.veterinarian.update({
+			where: { userId: vetId },
+			data: { rating: avgRating }
+		})
+	}
+
+	async #assertEligibleAndValidateServices(userId, vetId, serviceIds = []) {
+		const completedAppointments = await prisma.appointment.findMany({
+			where: {
+				vetId,
+				status: AppointmentStatus.COMPLETED,
+				pet: { ownerId: userId }
+			},
+			select: { serviceId: true }
+		})
+
+		if (completedAppointments.length === 0) {
+			throw ApiError.forbidden(
+				'You can only review a veterinarian after completing at least one appointment with them'
+			)
+		}
+
+		if (serviceIds.length > 0) {
+			const completedServiceIds = new Set(completedAppointments.map((appt) => appt.serviceId))
+			const hasInvalidService = serviceIds.some((id) => !completedServiceIds.has(id))
+
+			if (hasInvalidService) {
+				throw ApiError.badRequest(
+					'One or more selected services were not part of your completed appointments with this veterinarian'
+				)
+			}
+		}
+	}
+
+	async #attachServicesInfo(reviews) {
+		if (!reviews.length) return []
+
+		const allServiceIds = [...new Set(reviews.flatMap((review) => review.serviceIds || []))]
+
+		let servicesMap = new Map()
+		if (allServiceIds.length > 0) {
+			const services = await prisma.service.findMany({
+				where: { id: { in: allServiceIds } },
+				select: {
+					id: true,
+					title: true,
+					category: true
+				}
+			})
+			servicesMap = new Map(services.map((service) => [service.id, service]))
+		}
+
+		return reviews.map(({ serviceIds = [], ...review }) => ({
+			...review,
+			services: serviceIds.map((id) => servicesMap.get(id)).filter(Boolean)
+		}))
+	}
+
+	async #ensureVetExists(vetId) {
+		const vet = await prisma.veterinarian.findUnique({
+			where: { userId: vetId },
+			select: { userId: true }
+		})
+
+		if (!vet) {
+			throw ApiError.notFound('Veterinarian not found')
+		}
+	}
+
+	async getAllMyReviews(userId) {
+		const reviews = await prisma.review.findMany({
+			where: { userId },
+			include: reviewInclude,
+			orderBy: { createdAt: 'desc' }
+		})
+
+		return await this.#attachServicesInfo(reviews)
+	}
+
+	async getVetReviews(vetId) {
+		await this.#ensureVetExists(vetId)
+
+		const reviews = await prisma.review.findMany({
+			where: { vetId },
+			include: reviewInclude,
+			orderBy: { createdAt: 'desc' }
+		})
+
+		return await this.#attachServicesInfo(reviews)
+	}
+
+	async create(userId, data) {
+		const { vetId, rating, title = null, comment = null, serviceIds = [] } = data
+
+		await this.#ensureVetExists(vetId)
+
+		const existing = await prisma.review.findUnique({
+			where: {
+				userId_vetId: { userId, vetId }
+			},
+			select: { id: true }
+		})
+
+		if (existing) {
+			throw ApiError.conflict('You have already reviewed this veterinarian')
+		}
+
+		await this.#assertEligibleAndValidateServices(userId, vetId, serviceIds)
+
+		const created = await prisma.$transaction(async (tx) => {
+			const review = await tx.review.create({
+				data: {
+					userId,
+					vetId,
+					rating,
+					title,
+					comment,
+					serviceIds
+				},
+				include: reviewInclude
+			})
+
+			await this.#recalculateVetRating(tx, vetId)
+
+			return review
+		})
+
+		const [enriched] = await this.#attachServicesInfo([created])
+		return enriched
+	}
+
+	async update(userId, id, data) {
+		const existing = await prisma.review.findUnique({
+			where: { id }
+		})
+
+		if (!existing) {
+			throw ApiError.notFound('Review not found')
+		}
+
+		if (existing.userId !== userId) {
+			throw ApiError.forbidden('You can only update your own reviews')
+		}
+
+		if (data.serviceIds !== undefined) {
+			await this.#assertEligibleAndValidateServices(userId, existing.vetId, data.serviceIds)
+		}
+
+		const ratingChanged = data.rating !== undefined && data.rating !== existing.rating
+
+		const updated = await prisma.$transaction(async (tx) => {
+			const review = await tx.review.update({
+				where: { id },
+				data: {
+					...(data.rating !== undefined && { rating: data.rating }),
+					...(data.title !== undefined && { title: data.title }),
+					...(data.comment !== undefined && { comment: data.comment }),
+					...(data.serviceIds !== undefined && { serviceIds: data.serviceIds })
+				},
+				include: reviewInclude
+			})
+
+			if (ratingChanged) {
+				await this.#recalculateVetRating(tx, existing.vetId)
+			}
+
+			return review
+		})
+
+		const [enriched] = await this.#attachServicesInfo([updated])
+		return enriched
+	}
+
+	async delete(user, id) {
+		const existing = await prisma.review.findUnique({
+			where: { id }
+		})
+
+		if (!existing) {
+			throw ApiError.notFound('Review not found')
+		}
+
+		if (user.role !== Role.ADMIN && existing.userId !== user.id) {
+			throw ApiError.forbidden('You do not have permission to delete this review')
+		}
+
+		await prisma.$transaction(async (tx) => {
+			await tx.review.delete({
+				where: { id }
+			})
+
+			await this.#recalculateVetRating(tx, existing.vetId)
+		})
+
+		return null
+	}
+}
+
+const reviewsService = new ReviewsService()
+
+export { reviewsService }

@@ -2,12 +2,15 @@ import { tagsService } from '#services/tags.service.js'
 
 class TagsController {
 	getAll = async (req, res) => {
-		const tags = await tagsService.getAll()
+		const { tags, pagination } = await tagsService.getAll(req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Tags fetched successfully',
-			data: { tags }
+			data: {
+				tags,
+				pagination
+			}
 		})
 	}
 

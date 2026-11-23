@@ -5,11 +5,11 @@ import { roleMiddleware } from '#middlewares/role.middleware.js'
 import { Role } from '@prisma/client'
 import validate from '#middlewares/validate.middleware.js'
 import validateId from '#middlewares/validate-id.middleware.js'
-import { createSchema, updateSchema } from '#validations/services.validation.js'
+import { createSchema, updateSchema, servicesQuerySchema } from '#validations/services.validation.js'
 
 const ServicesRouter = Router()
 
-ServicesRouter.get('/', servicesController.getAll)
+ServicesRouter.get('/', validate(servicesQuerySchema, 'query'), servicesController.getAll)
 ServicesRouter.get('/:id', validateId(), servicesController.getById)
 
 ServicesRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))

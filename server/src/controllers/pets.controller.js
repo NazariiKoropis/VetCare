@@ -2,13 +2,14 @@ import { petsService } from '#services/pets.service.js'
 
 class PetsController {
 	getAllMyPets = async (req, res) => {
-		const pets = await petsService.getAllMyPets(req.user.id)
+		const { pets, pagination } = await petsService.getAllMyPets(req.user.id, req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'My pets fetched successfully',
 			data: {
-				pets
+				pets,
+				pagination
 			}
 		})
 	}

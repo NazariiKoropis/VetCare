@@ -2,13 +2,14 @@ import { vetsService } from '#services/vets.service.js'
 
 class VetsController {
 	getAll = async (req, res) => {
-		const vets = await vetsService.getAll(req.query)
+		const { vets, pagination } = await vetsService.getAll(req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Veterinarians fetched successfully',
 			data: {
-				vets
+				vets,
+				pagination
 			}
 		})
 	}

@@ -5,6 +5,18 @@ import ApiError from '#utils/api-error.js'
 import { formatService } from '#utils/format-service.js'
 import { assertOwnerOrStaff, assertAppointmentAccess } from '#utils/access-control.js'
 import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const APPOINTMENT_SORT_MAP = {
+	date: (dir) => [{ date: dir }, { startTime: 'asc' }],
+	status: (dir) => ({ status: dir })
+}
+
+const DEFAULT_APPOINTMENT_ORDER_BY = [{ date: 'desc' }, { startTime: 'asc' }]
+import {
 	SLOT_STEP_MINUTES,
 	timeToMinutes,
 	minutesToTime,
@@ -235,7 +247,8 @@ class AppointmentsService {
 	}
 
 	async getAll(user, query = {}) {
-		const { date, status, vetId, petId } = query
+		const { date, from, to, status, vetId, petId, serviceId, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 		const where = {}
 
 		if (user.role === Role.CLIENT) {
@@ -254,24 +267,40 @@ class AppointmentsService {
 			where.petId = petId
 		}
 
+		if (serviceId) {
+			where.serviceId = serviceId
+		}
+
 		if (date) {
 			where.date = parseDateOnly(date)
+		} else if (from || to) {
+			where.date = {
+				...(from && { gte: parseDateOnly(from) }),
+				...(to && { lte: parseDateOnly(to) })
+			}
 		}
 
 		if (status) {
 			where.status = status
 		}
 
-		const appointments = await prisma.appointment.findMany({
-			where,
-			include: appointmentInclude,
-			orderBy: [
-				{ date: 'desc' },
-				{ startTime: 'asc' }
-			]
-		})
+		const orderBy = buildOrderBy(sortBy, sortOrder, APPOINTMENT_SORT_MAP, DEFAULT_APPOINTMENT_ORDER_BY)
 
-		return appointments.map(formatAppointment)
+		const [appointments, total] = await Promise.all([
+			prisma.appointment.findMany({
+				where,
+				include: appointmentInclude,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.appointment.count({ where })
+		])
+
+		return {
+			appointments: appointments.map(formatAppointment),
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
 	async getById(user, id) {

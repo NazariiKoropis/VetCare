@@ -3,6 +3,17 @@ import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
 import { parseDateOnly, timeToMinutes, intervalsOverlap } from '#utils/date-time.js'
 import { createSchema } from '#validations/schedules.validation.js'
+import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const SCHEDULE_SORT_MAP = {
+	date: (dir) => ({ date: dir })
+}
+
+const DEFAULT_SCHEDULE_ORDER_BY = { date: 'asc' }
 
 class SchedulesService {
 	async #ensureVetExists(vetId) {
@@ -74,19 +85,34 @@ class SchedulesService {
 	async getAllByVet(vetId, query = {}) {
 		await this.#ensureVetExists(vetId)
 
-		const { from, to } = query
-		const dateFilter = {}
+		const { from, to, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
+		const dateFilter = {}
 		if (from) dateFilter.gte = parseDateOnly(from)
 		if (to) dateFilter.lte = parseDateOnly(to)
 
-		return await prisma.schedule.findMany({
-			where: {
-				vetId,
-				...(Object.keys(dateFilter).length > 0 && { date: dateFilter })
-			},
-			orderBy: { date: 'asc' }
-		})
+		const where = {
+			vetId,
+			...(Object.keys(dateFilter).length > 0 && { date: dateFilter })
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, SCHEDULE_SORT_MAP, DEFAULT_SCHEDULE_ORDER_BY)
+
+		const [schedules, total] = await Promise.all([
+			prisma.schedule.findMany({
+				where,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.schedule.count({ where })
+		])
+
+		return {
+			schedules,
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
 	async create(scheduleData) {

@@ -5,11 +5,11 @@ import { roleMiddleware } from '#middlewares/role.middleware.js'
 import { Role } from '@prisma/client'
 import validate from '#middlewares/validate.middleware.js'
 import validateId from '#middlewares/validate-id.middleware.js'
-import { createSchema, updateSchema } from '#validations/tags.validation.js'
+import { createSchema, updateSchema, tagsQuerySchema } from '#validations/tags.validation.js'
 
 const TagsRouter = Router()
 
-TagsRouter.get('/', tagsController.getAll)
+TagsRouter.get('/', validate(tagsQuerySchema, 'query'), tagsController.getAll)
 
 TagsRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 

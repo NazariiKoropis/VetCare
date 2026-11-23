@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { uuidField } from '#validations/common.validation.js'
+import { uuidField, createListQuerySchema } from '#validations/common.validation.js'
 
 const baseReviewFields = {
 	rating: z
@@ -39,4 +39,34 @@ const updateSchema = z
 	})
 	.partial()
 
-export { createSchema, updateSchema }
+const reviewsQuerySchema = createListQuerySchema({
+	sortFields: ['createdAt', 'rating'],
+	filters: {
+		rating: z.coerce
+			.number({ message: 'Rating must be a number' })
+			.int('Rating must be an integer')
+			.min(1, 'Rating must be at least 1')
+			.max(5, 'Rating must not exceed 5')
+			.optional(),
+		minRating: z.coerce
+			.number({ message: 'Minimum rating must be a number' })
+			.int('Minimum rating must be an integer')
+			.min(1, 'Minimum rating must be at least 1')
+			.max(5, 'Minimum rating must not exceed 5')
+			.optional(),
+		maxRating: z.coerce
+			.number({ message: 'Maximum rating must be a number' })
+			.int('Maximum rating must be an integer')
+			.min(1, 'Maximum rating must be at least 1')
+			.max(5, 'Maximum rating must not exceed 5')
+			.optional()
+	}
+}).refine(
+	(data) => data.minRating === undefined || data.maxRating === undefined || data.minRating <= data.maxRating,
+	{
+		message: '"minRating" must not be greater than "maxRating"',
+		path: ['maxRating']
+	}
+)
+
+export { createSchema, updateSchema, reviewsQuerySchema }

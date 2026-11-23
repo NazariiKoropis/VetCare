@@ -14,13 +14,14 @@ class AppointmentsController {
 	}
 
 	getAll = async (req, res) => {
-		const appointments = await appointmentsService.getAll(req.user, req.query)
+		const { appointments, pagination } = await appointmentsService.getAll(req.user, req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Appointments fetched successfully',
 			data: {
-				appointments
+				appointments,
+				pagination
 			}
 		})
 	}

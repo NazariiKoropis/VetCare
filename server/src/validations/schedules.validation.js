@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { isTodayOrFuture, timeToMinutes } from '#utils/date-time.js'
-import { dateStringField, timeField, uuidField } from '#validations/common.validation.js'
+import {
+	dateStringField,
+	timeField,
+	uuidField,
+	createListQuerySchema
+} from '#validations/common.validation.js'
 
 const baseScheduleFields = {
 	vetId: uuidField('Veterinarian ID'),
@@ -77,14 +82,15 @@ const updateSchema = z
 	.partial()
 	.superRefine(validateTimeLogic)
 
-const scheduleQuerySchema = z
-	.object({
+const scheduleQuerySchema = createListQuerySchema({
+	sortFields: ['date'],
+	filters: {
 		from: dateStringField.optional(),
 		to: dateStringField.optional()
-	})
-	.refine((data) => !data.from || !data.to || data.from <= data.to, {
-		message: '"from" date must not be later than "to" date',
-		path: ['to']
-	})
+	}
+}).refine((data) => !data.from || !data.to || data.from <= data.to, {
+	message: '"from" date must not be later than "to" date',
+	path: ['to']
+})
 
 export { createSchema, updateSchema, scheduleQuerySchema }

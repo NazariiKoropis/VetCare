@@ -2,26 +2,28 @@ import { reviewsService } from '#services/reviews.service.js'
 
 class ReviewsController {
 	getAllMyReviews = async (req, res) => {
-		const reviews = await reviewsService.getAllMyReviews(req.user.id)
+		const { reviews, pagination } = await reviewsService.getAllMyReviews(req.user.id, req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'My reviews fetched successfully',
 			data: {
-				reviews
+				reviews,
+				pagination
 			}
 		})
 	}
 
 	getVetReviews = async (req, res) => {
 		const { vetId } = req.params
-		const reviews = await reviewsService.getVetReviews(vetId)
+		const { reviews, pagination } = await reviewsService.getVetReviews(vetId, req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Veterinarian reviews fetched successfully',
 			data: {
-				reviews
+				reviews,
+				pagination
 			}
 		})
 	}

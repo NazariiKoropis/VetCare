@@ -2,12 +2,15 @@ import { servicesService } from '#services/services.service.js'
 
 class ServicesController {
 	getAll = async (req, res) => {
-		const services = await servicesService.getAll()
+		const { services, pagination } = await servicesService.getAll(req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Services fetched successfully',
-			data: { services }
+			data: {
+				services,
+				pagination
+			}
 		})
 	}
 

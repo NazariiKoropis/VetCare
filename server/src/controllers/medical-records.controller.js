@@ -2,13 +2,14 @@ import { medicalRecordsService } from '#services/medical-records.service.js'
 
 class MedicalRecordsController {
 	getAll = async (req, res) => {
-		const medicalRecords = await medicalRecordsService.getAll(req.user, req.query)
+		const { medicalRecords, pagination } = await medicalRecordsService.getAll(req.user, req.query)
 
 		res.status(200).json({
 			success: true,
 			message: 'Medical records fetched successfully',
 			data: {
-				medicalRecords
+				medicalRecords,
+				pagination
 			}
 		})
 	}

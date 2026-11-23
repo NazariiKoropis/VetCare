@@ -4,13 +4,58 @@ import ApiError from '#utils/api-error.js'
 import { assertOwnerOrStaff } from '#utils/access-control.js'
 import { removeFile } from '#utils/remove-file.js'
 import { formatService } from '#utils/format-service.js'
+import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const PET_SORT_MAP = {
+	name: (dir) => ({ name: dir }),
+	birthDate: (dir) => ({ birthDate: dir }),
+	weight: (dir) => ({ weight: dir })
+}
+
+const DEFAULT_PET_ORDER_BY = { name: 'asc' }
 
 class PetsService {
-	async getAllMyPets(ownerId) {
-		return await prisma.pet.findMany({
-			where: { ownerId },
-			orderBy: { name: 'asc' }
-		})
+	async getAllMyPets(ownerId, query = {}) {
+		const { search, species, gender, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
+
+		const where = { ownerId }
+
+		if (search) {
+			where.OR = [
+				{ name: { contains: search, mode: 'insensitive' } },
+				{ breed: { contains: search, mode: 'insensitive' } }
+			]
+		}
+
+		if (species) {
+			where.species = { equals: species, mode: 'insensitive' }
+		}
+
+		if (gender) {
+			where.gender = gender
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, PET_SORT_MAP, DEFAULT_PET_ORDER_BY)
+
+		const [pets, total] = await Promise.all([
+			prisma.pet.findMany({
+				where,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.pet.count({ where })
+		])
+
+		return {
+			pets,
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
 	async getPetById(id, requestingUser = null) {

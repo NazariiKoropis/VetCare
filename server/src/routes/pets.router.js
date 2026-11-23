@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { petsController } from '#controllers/pets.controller.js'
 import { authMiddleware } from '#middlewares/auth.middleware.js'
 import validate from '#middlewares/validate.middleware.js'
-import { createSchema, updateSchema } from '#validations/pets.validation.js'
+import { createSchema, updateSchema, petsQuerySchema } from '#validations/pets.validation.js'
 import validateId from '#middlewares/validate-id.middleware.js'
 import { uploadPetPhoto } from '#middlewares/upload.middleware.js'
 import { parseFormDataJson } from '#middlewares/parse-form-data.middleware.js'
@@ -18,7 +18,7 @@ PetsRouter.post('/',
 	petsController.create
 )
 
-PetsRouter.get('/my', petsController.getAllMyPets)
+PetsRouter.get('/my', validate(petsQuerySchema, 'query'), petsController.getAllMyPets)
 PetsRouter.get('/:id', validateId(), petsController.getPetById)
 
 PetsRouter.put('/:id',

@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { Gender } from '@prisma/client'
-import { uuidField } from '#validations/common.validation.js'
+import {
+	uuidField,
+	searchField,
+	createListQuerySchema
+} from '#validations/common.validation.js'
 
 const baseVetFields = {
 	firstName: z
@@ -81,9 +85,18 @@ const createSchema = z.object({
 
 const updateSchema = z.object(baseVetFields).partial()
 
-const vetsQuerySchema = z.object({
-	tagId: uuidField('Tag ID').optional(),
-	serviceId: uuidField('Service ID').optional()
+const vetsQuerySchema = createListQuerySchema({
+	sortFields: ['lastName', 'rating', 'hireDate'],
+	filters: {
+		search: searchField,
+		tagId: uuidField('Tag ID').optional(),
+		serviceId: uuidField('Service ID').optional(),
+		minRating: z.coerce
+			.number({ message: 'Minimum rating must be a number' })
+			.min(0, 'Minimum rating must be at least 0')
+			.max(5, 'Minimum rating must not exceed 5')
+			.optional()
+	}
 })
 
 export { createSchema, updateSchema, vetsQuerySchema }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { searchField, createListQuerySchema } from '#validations/common.validation.js'
 
 const createSchema = z.object({
 	name: z
@@ -16,4 +17,11 @@ const createSchema = z.object({
 
 const updateSchema = createSchema.partial()
 
-export { createSchema, updateSchema }
+const tagsQuerySchema = createListQuerySchema({
+	sortFields: ['name'],
+	filters: {
+		search: searchField
+	}
+})
+
+export { createSchema, updateSchema, tagsQuerySchema }

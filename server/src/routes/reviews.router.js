@@ -5,13 +5,23 @@ import { authMiddleware } from '#middlewares/auth.middleware.js'
 import { roleMiddleware } from '#middlewares/role.middleware.js'
 import validate from '#middlewares/validate.middleware.js'
 import validateId from '#middlewares/validate-id.middleware.js'
-import { createSchema, updateSchema } from '#validations/reviews.validation.js'
+import { createSchema, updateSchema, reviewsQuerySchema } from '#validations/reviews.validation.js'
 
 const ReviewsRouter = Router()
 
-ReviewsRouter.get('/my', authMiddleware, reviewsController.getAllMyReviews)
+ReviewsRouter.get(
+	'/my',
+	authMiddleware,
+	validate(reviewsQuerySchema, 'query'),
+	reviewsController.getAllMyReviews
+)
 
-ReviewsRouter.get('/:vetId', validateId('vetId'), reviewsController.getVetReviews)
+ReviewsRouter.get(
+	'/:vetId',
+	validateId('vetId'),
+	validate(reviewsQuerySchema, 'query'),
+	reviewsController.getVetReviews
+)
 
 ReviewsRouter.post(
 	'/',

@@ -5,6 +5,19 @@ import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { removeFile } from '#utils/remove-file.js'
 import { formatService } from '#utils/format-service.js'
+import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const VET_SORT_MAP = {
+	lastName: (dir) => ({ user: { lastName: dir } }),
+	rating: (dir) => ({ rating: dir }),
+	hireDate: (dir) => ({ hireDate: dir })
+}
+
+const DEFAULT_VET_ORDER_BY = { user: { lastName: 'asc' } }
 
 const vetUserSelect = {
 	...ownerContactSelect,
@@ -48,27 +61,48 @@ const formatVetProfile = (vet) => ({
 
 class VetsService {
 	async getAll(query = {}) {
-		const { tagId, serviceId } = query
+		const { search, tagId, serviceId, minRating, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = {}
 
-		if (typeof tagId === 'string' && tagId.trim()) {
-			where.tags = { some: { tagId: tagId.trim() } }
+		if (search) {
+			where.OR = [
+				{ specialization: { contains: search, mode: 'insensitive' } },
+				{ user: { firstName: { contains: search, mode: 'insensitive' } } },
+				{ user: { lastName: { contains: search, mode: 'insensitive' } } }
+			]
 		}
 
-		if (typeof serviceId === 'string' && serviceId.trim()) {
-			where.services = { some: { serviceId: serviceId.trim() } }
+		if (tagId) {
+			where.tags = { some: { tagId } }
 		}
 
-		const vets = await prisma.veterinarian.findMany({
-			where,
-			include: vetListInclude,
-			orderBy: {
-				user: { lastName: 'asc' }
-			}
-		})
+		if (serviceId) {
+			where.services = { some: { serviceId } }
+		}
 
-		return vets.map(formatVetProfile)
+		if (minRating !== undefined) {
+			where.rating = { gte: minRating }
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, VET_SORT_MAP, DEFAULT_VET_ORDER_BY)
+
+		const [vets, total] = await Promise.all([
+			prisma.veterinarian.findMany({
+				where,
+				include: vetListInclude,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.veterinarian.count({ where })
+		])
+
+		return {
+			vets: vets.map(formatVetProfile),
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
 	async getVetById(id) {

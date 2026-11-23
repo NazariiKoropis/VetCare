@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { uuidField } from '#validations/common.validation.js'
+import {
+	uuidField,
+	dateStringField,
+	searchField,
+	createListQuerySchema
+} from '#validations/common.validation.js'
 
 const textFields = {
 	diagnosis: z
@@ -41,9 +46,18 @@ const updateSchema = z
 			.optional()
 	})
 
-const medicalRecordsQuerySchema = z.object({
-	petId: uuidField('Pet ID').optional(),
-	vetId: uuidField('Veterinarian ID').optional()
+const medicalRecordsQuerySchema = createListQuerySchema({
+	sortFields: ['date', 'diagnosis'],
+	filters: {
+		petId: uuidField('Pet ID').optional(),
+		vetId: uuidField('Veterinarian ID').optional(),
+		from: dateStringField.optional(),
+		to: dateStringField.optional(),
+		search: searchField
+	}
+}).refine((data) => !data.from || !data.to || data.from <= data.to, {
+	message: '"from" date must not be later than "to" date',
+	path: ['to']
 })
 
 export { createSchema, updateSchema, medicalRecordsQuerySchema }

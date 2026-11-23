@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { SLOT_STEP_MINUTES } from '#utils/date-time.js'
+import { searchField, createListQuerySchema } from '#validations/common.validation.js'
 
 const baseServiceFields = {
 	title: z
@@ -43,4 +44,26 @@ const createSchema = z.object({
 
 const updateSchema = z.object(baseServiceFields).partial()
 
-export { createSchema, updateSchema }
+const servicesQuerySchema = createListQuerySchema({
+	sortFields: ['title', 'price', 'durationMinutes', 'category'],
+	filters: {
+		search: searchField,
+		category: z.string().trim().min(1).max(50).optional(),
+		minPrice: z.coerce
+			.number({ message: 'Minimum price must be a number' })
+			.nonnegative('Minimum price cannot be negative')
+			.optional(),
+		maxPrice: z.coerce
+			.number({ message: 'Maximum price must be a number' })
+			.nonnegative('Maximum price cannot be negative')
+			.optional()
+	}
+}).refine(
+	(data) => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
+	{
+		message: '"minPrice" must not be greater than "maxPrice"',
+		path: ['maxPrice']
+	}
+)
+
+export { createSchema, updateSchema, servicesQuerySchema }

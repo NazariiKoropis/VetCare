@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Gender } from '@prisma/client'
+import { searchField, createListQuerySchema } from '#validations/common.validation.js'
 
 const basePetFields = {
 	name: z
@@ -64,4 +65,17 @@ const createSchema = z.object(basePetFields)
 
 const updateSchema = z.object(basePetFields).partial()
 
-export { createSchema, updateSchema }
+const petsQuerySchema = createListQuerySchema({
+	sortFields: ['name', 'birthDate', 'weight'],
+	filters: {
+		search: searchField,
+		species: z.string().trim().min(1).max(50).optional(),
+		gender: z
+			.enum(Gender, {
+				message: 'Invalid gender value (must be MALE, FEMALE, or OTHER)'
+			})
+			.optional()
+	}
+})
+
+export { createSchema, updateSchema, petsQuerySchema }

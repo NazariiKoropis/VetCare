@@ -1,7 +1,12 @@
 import { z } from 'zod'
 import { AppointmentStatus } from '@prisma/client'
 import { isTodayOrFuture } from '#utils/date-time.js'
-import { uuidField, timeField, dateStringField } from '#validations/common.validation.js'
+import {
+	uuidField,
+	timeField,
+	dateStringField,
+	createListQuerySchema
+} from '#validations/common.validation.js'
 
 const appointmentStatusEnum = z.enum(AppointmentStatus, {
 	message: 'Invalid appointment status (must be PENDING, CONFIRMED, COMPLETED, or CANCELLED)'
@@ -13,11 +18,20 @@ const availableSlotsQuerySchema = z.object({
 	date: dateStringField
 })
 
-const appointmentsQuerySchema = z.object({
-	date: dateStringField.optional(),
-	status: appointmentStatusEnum.optional(),
-	vetId: uuidField('Veterinarian ID').optional(),
-	petId: uuidField('Pet ID').optional()
+const appointmentsQuerySchema = createListQuerySchema({
+	sortFields: ['date', 'status'],
+	filters: {
+		date: dateStringField.optional(),
+		from: dateStringField.optional(),
+		to: dateStringField.optional(),
+		status: appointmentStatusEnum.optional(),
+		vetId: uuidField('Veterinarian ID').optional(),
+		petId: uuidField('Pet ID').optional(),
+		serviceId: uuidField('Service ID').optional()
+	}
+}).refine((data) => !data.from || !data.to || data.from <= data.to, {
+	message: '"from" date must not be later than "to" date',
+	path: ['to']
 })
 
 const createSchema = z.object({

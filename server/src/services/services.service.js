@@ -1,16 +1,62 @@
 import { prisma } from '#configs/prisma.js'
 import ApiError from '#utils/api-error.js'
 import { formatService } from '#utils/format-service.js'
+import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const SERVICE_SORT_MAP = {
+	title: (dir) => ({ title: dir }),
+	price: (dir) => ({ price: dir }),
+	durationMinutes: (dir) => ({ durationMinutes: dir }),
+	category: (dir) => ({ category: dir })
+}
+
+const DEFAULT_SERVICE_ORDER_BY = { title: 'asc' }
 
 class ServicesService {
-	async getAll() {
-		const services = await prisma.service.findMany({
-			orderBy: {
-				title: 'asc'
-			}
-		})
+	async getAll(query = {}) {
+		const { search, category, minPrice, maxPrice, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
-		return services.map(formatService)
+		const where = {}
+
+		if (search) {
+			where.OR = [
+				{ title: { contains: search, mode: 'insensitive' } },
+				{ description: { contains: search, mode: 'insensitive' } }
+			]
+		}
+
+		if (category) {
+			where.category = { equals: category, mode: 'insensitive' }
+		}
+
+		if (minPrice !== undefined || maxPrice !== undefined) {
+			where.price = {
+				...(minPrice !== undefined && { gte: minPrice }),
+				...(maxPrice !== undefined && { lte: maxPrice })
+			}
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, SERVICE_SORT_MAP, DEFAULT_SERVICE_ORDER_BY)
+
+		const [services, total] = await Promise.all([
+			prisma.service.findMany({
+				where,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.service.count({ where })
+		])
+
+		return {
+			services: services.map(formatService),
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
 	async getById(id) {

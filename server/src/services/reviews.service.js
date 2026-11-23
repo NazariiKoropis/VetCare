@@ -2,6 +2,18 @@ import { AppointmentStatus, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import { userBasicSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
+import {
+	getPaginationParams,
+	buildPaginationMeta,
+	buildOrderBy
+} from '#utils/pagination.js'
+
+const REVIEW_SORT_MAP = {
+	createdAt: (dir) => ({ createdAt: dir }),
+	rating: (dir) => ({ rating: dir })
+}
+
+const DEFAULT_REVIEW_ORDER_BY = { createdAt: 'desc' }
 
 const reviewInclude = {
 	user: {
@@ -99,26 +111,48 @@ class ReviewsService {
 		}
 	}
 
-	async getAllMyReviews(userId) {
-		const reviews = await prisma.review.findMany({
-			where: { userId },
-			include: reviewInclude,
-			orderBy: { createdAt: 'desc' }
-		})
+	async #findPaginatedReviews(baseWhere, query = {}) {
+		const { rating, minRating, maxRating, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
-		return await this.#attachServicesInfo(reviews)
+		const where = { ...baseWhere }
+
+		if (rating !== undefined) {
+			where.rating = rating
+		} else if (minRating !== undefined || maxRating !== undefined) {
+			where.rating = {
+				...(minRating !== undefined && { gte: minRating }),
+				...(maxRating !== undefined && { lte: maxRating })
+			}
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, REVIEW_SORT_MAP, DEFAULT_REVIEW_ORDER_BY)
+
+		const [reviews, total] = await Promise.all([
+			prisma.review.findMany({
+				where,
+				include: reviewInclude,
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.review.count({ where })
+		])
+
+		return {
+			reviews: await this.#attachServicesInfo(reviews),
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
 	}
 
-	async getVetReviews(vetId) {
+	async getAllMyReviews(userId, query = {}) {
+		return await this.#findPaginatedReviews({ userId }, query)
+	}
+
+	async getVetReviews(vetId, query = {}) {
 		await this.#ensureVetExists(vetId)
 
-		const reviews = await prisma.review.findMany({
-			where: { vetId },
-			include: reviewInclude,
-			orderBy: { createdAt: 'desc' }
-		})
-
-		return await this.#attachServicesInfo(reviews)
+		return await this.#findPaginatedReviews({ vetId }, query)
 	}
 
 	async create(userId, data) {

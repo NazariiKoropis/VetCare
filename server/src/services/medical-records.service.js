@@ -1,3 +1,5 @@
+import fs from 'fs/promises'
+import path, { dirname } from 'path'
 import { AppointmentStatus, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import { petBasicSelect, vetBasicSelect, serviceBasicSelect } from '#configs/prisma-selects.js'
@@ -14,6 +16,9 @@ import {
 	buildPaginationMeta,
 	buildOrderBy
 } from '#utils/pagination.js'
+
+const __dirname = dirname(import.meta.filename)
+const RECORDS_UPLOADS_DIR = path.resolve(__dirname, '../../uploads/records')
 
 const MEDICAL_RECORD_SORT_MAP = {
 	date: (dir) => ({ appointment: { date: dir } }),
@@ -185,6 +190,50 @@ class MedicalRecordsService {
 		assertMedicalRecordReadAccess(record, user)
 
 		return formatMedicalRecord(record)
+	}
+
+	async getAttachmentPath(user, filename) {
+		const safeFilename = path.basename(filename)
+
+		if (!safeFilename || safeFilename !== filename || safeFilename.includes('..')) {
+			throw ApiError.badRequest('Invalid attachment filename')
+		}
+
+		const fullPath = path.resolve(RECORDS_UPLOADS_DIR, safeFilename)
+		if (!fullPath.startsWith(RECORDS_UPLOADS_DIR + path.sep)) {
+			throw ApiError.badRequest('Invalid attachment path')
+		}
+
+		const record = await prisma.medicalRecord.findFirst({
+			where: {
+				attachments: {
+					hasSome: [
+						`/uploads/records/${safeFilename}`,
+						`/api/medical-records/attachments/${safeFilename}`
+					]
+				}
+			},
+			select: {
+				id: true,
+				pet: {
+					select: { ownerId: true }
+				}
+			}
+		})
+
+		if (!record) {
+			throw ApiError.notFound('Medical record attachment not found')
+		}
+
+		assertMedicalRecordReadAccess(record, user)
+
+		try {
+			await fs.access(fullPath)
+		} catch {
+			throw ApiError.notFound('Attachment file not found on server')
+		}
+
+		return fullPath
 	}
 
 	async update(user, id, data, files = []) {

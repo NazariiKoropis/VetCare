@@ -93,6 +93,14 @@ const errorMiddleware = async (err, req, res, next) => {
 		})
 	}
 
+	if (err.code === 'P2034' || err.code === '40001') {
+		return res.status(409).json({
+			success: false,
+			message: 'Transaction conflict due to concurrent modification. Please retry your request.',
+			errors: []
+		})
+	}
+
 	console.error('💥 Unhandled Error:', err)
 
 	return res.status(500).json({

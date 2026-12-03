@@ -2,6 +2,7 @@ import 'express-async-errors'
 import express from 'express'
 import { prisma } from '#configs/prisma.js'
 import errorMiddleware from '#middlewares/error.middleware.js'
+import { apiLimiter } from '#middlewares/rate-limit.middleware.js'
 import router from '#routes/index.js'
 import ApiError from '#utils/api-error.js'
 import cookieParser from 'cookie-parser'
@@ -17,6 +18,8 @@ const PORT = process.env.PORT || 4000
 const HOST = process.env.SERVER_HOST || 'localhost'
 
 const app = express()
+
+app.set('trust proxy', 1)
 
 app.use(morgan('dev'))
 
@@ -34,13 +37,14 @@ app.use(
 app.use(express.json())
 app.use(cookieParser())
 
-app.use('/uploads', express.static(path.resolve(__dirname, 'uploads')))
+app.use('/uploads/vets', express.static(path.resolve(__dirname, 'uploads/vets')))
+app.use('/uploads/pets', express.static(path.resolve(__dirname, 'uploads/pets')))
 
 app.get('/health', async (req, res) => {
 	res.status(200).json({ status: 'OK', uptime: process.uptime() })
 })
 
-app.use('/api', router)
+app.use('/api', apiLimiter, router)
 
 app.use('*', (req, res, next) => {
 	next(ApiError.notFound(`Route ${req.originalUrl} not found`))

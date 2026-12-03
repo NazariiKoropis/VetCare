@@ -1,4 +1,4 @@
-import { AppointmentStatus, Role } from '@prisma/client'
+import { AppointmentStatus, Prisma, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import { petBasicSelect, vetBasicSelect, serviceBasicSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
@@ -202,46 +202,55 @@ class AppointmentsService {
 		const initialStatus =
 			user.role === Role.ADMIN ? AppointmentStatus.CONFIRMED : AppointmentStatus.PENDING
 
-		const createdAppointment = await prisma.$transaction(async (tx) => {
-			const sameDayAppointments = await tx.appointment.findMany({
-				where: {
-					vetId,
-					date: parsedDate,
-					status: { in: ACTIVE_STATUSES }
-				},
-				select: {
-					startTime: true,
-					endTime: true
-				}
-			})
+		const lockKey = `${vetId}:${date}`
 
-			const hasOverlap = sameDayAppointments.some((appt) =>
-				intervalsOverlap(
-					startMin,
-					endMin,
-					timeToMinutes(appt.startTime),
-					timeToMinutes(appt.endTime)
+		const createdAppointment = await prisma.$transaction(
+			async (tx) => {
+				await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`
+
+				const sameDayAppointments = await tx.appointment.findMany({
+					where: {
+						vetId,
+						date: parsedDate,
+						status: { in: ACTIVE_STATUSES }
+					},
+					select: {
+						startTime: true,
+						endTime: true
+					}
+				})
+
+				const hasOverlap = sameDayAppointments.some((appt) =>
+					intervalsOverlap(
+						startMin,
+						endMin,
+						timeToMinutes(appt.startTime),
+						timeToMinutes(appt.endTime)
+					)
 				)
-			)
 
-			if (hasOverlap) {
-				throw ApiError.conflict('This time slot has already been booked')
+				if (hasOverlap) {
+					throw ApiError.conflict('This time slot has already been booked')
+				}
+
+				return await tx.appointment.create({
+					data: {
+						petId,
+						vetId,
+						serviceId,
+						date: parsedDate,
+						startTime,
+						endTime,
+						status: initialStatus,
+						notes
+					},
+					include: appointmentInclude
+				})
+			},
+			{
+				isolationLevel: Prisma.TransactionIsolationLevel.Serializable
 			}
-
-			return await tx.appointment.create({
-				data: {
-					petId,
-					vetId,
-					serviceId,
-					date: parsedDate,
-					startTime,
-					endTime,
-					status: initialStatus,
-					notes
-				},
-				include: appointmentInclude
-			})
-		})
+		)
 
 		return formatAppointment(createdAppointment)
 	}
@@ -322,7 +331,8 @@ class AppointmentsService {
 		const appointment = await prisma.appointment.findUnique({
 			where: { id },
 			include: {
-				pet: { select: { ownerId: true } }
+				pet: { select: { ownerId: true } },
+				medicalRecord: { select: { id: true } }
 			}
 		})
 
@@ -330,11 +340,19 @@ class AppointmentsService {
 			throw ApiError.notFound('Appointment not found')
 		}
 
+		assertAppointmentAccess(appointment, user)
+
+		if (appointment.medicalRecord && status === AppointmentStatus.CANCELLED) {
+			throw ApiError.conflict('Cannot cancel an appointment that already has a medical record')
+		}
+
 		if (TERMINAL_STATUSES.includes(appointment.status)) {
 			throw ApiError.badRequest(`Cannot change status of an already ${appointment.status.toLowerCase()} appointment`)
 		}
 
-		assertAppointmentAccess(appointment, user)
+		if (appointment.medicalRecord && status !== AppointmentStatus.COMPLETED) {
+			throw ApiError.conflict('Cannot change status of an appointment that already has a medical record')
+		}
 
 		if (user.role === Role.CLIENT && status !== AppointmentStatus.CANCELLED) {
 			throw ApiError.forbidden('Clients can only cancel their appointments')

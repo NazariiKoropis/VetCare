@@ -160,7 +160,6 @@ class ReviewsService {
 
 		await this.#ensureVetExists(vetId)
 
-		// Uniqueness (userId, vetId) is enforced by the DB; P2002 is mapped to 409 in error.middleware.js
 		await this.#assertEligibleAndValidateServices(userId, vetId, serviceIds)
 
 		const created = await prisma.$transaction(async (tx) => {
@@ -225,6 +224,24 @@ class ReviewsService {
 
 		const [enriched] = await this.#attachServicesInfo([updated])
 		return enriched
+	}
+
+	async cleanupUserReviews(tx, userId) {
+		const userReviews = await tx.review.findMany({
+			where: { userId },
+			select: { vetId: true },
+			distinct: ['vetId']
+		})
+
+		if (userReviews.length === 0) return
+
+		await tx.review.deleteMany({
+			where: { userId }
+		})
+
+		for (const { vetId } of userReviews) {
+			await this.#recalculateVetRating(tx, vetId)
+		}
 	}
 
 	async delete(user, id) {

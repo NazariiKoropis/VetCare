@@ -1,6 +1,7 @@
 import { prisma } from '#configs/prisma.js'
 import { tokenService } from '#services/token.service.js'
 import ApiError from '#utils/api-error.js'
+import { hashToken } from '#utils/hash-token.js'
 import { REFRESH_TOKEN_DAYS } from '#configs/cookie.config.js'
 import { Role } from '@prisma/client'
 import argon2 from 'argon2'
@@ -45,7 +46,7 @@ class AuthService {
 			await tx.session.create({
 				data: {
 					userId: user.id,
-					token: tokens.refreshToken,
+					token: hashToken(tokens.refreshToken),
 					device,
 					expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 				}
@@ -76,7 +77,7 @@ class AuthService {
 		await prisma.session.create({
 			data: {
 				userId: user.id,
-				token: tokens.refreshToken,
+				token: hashToken(tokens.refreshToken),
 				device,
 				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 			}
@@ -97,7 +98,7 @@ class AuthService {
 		if (!refreshToken) return
 
 		await prisma.session.deleteMany({
-			where: { token: refreshToken }
+			where: { token: hashToken(refreshToken) }
 		})
 	}
 
@@ -106,14 +107,16 @@ class AuthService {
 			throw ApiError.unauthorized('Refresh token is missing')
 		}
 
+		const tokenHash = hashToken(refreshToken)
+
 		const payload = tokenService.verifyRefreshToken(refreshToken)
 		if (!payload) {
-			await prisma.session.deleteMany({ where: { token: refreshToken } })
+			await prisma.session.deleteMany({ where: { token: tokenHash } })
 			throw ApiError.unauthorized('Invalid or expired refresh token')
 		}
 
 		const session = await prisma.session.findUnique({
-			where: { token: refreshToken }
+			where: { token: tokenHash }
 		})
 
 		if (!session || new Date() > session.expiresAt) {
@@ -139,11 +142,10 @@ class AuthService {
 			role: user.role
 		})
 
-
 		await prisma.session.update({
 			where: { id: session.id },
 			data: {
-				token: tokens.refreshToken,
+				token: hashToken(tokens.refreshToken),
 				device: device || session.device,
 				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
 			}

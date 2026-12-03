@@ -10,7 +10,8 @@ import validateId from '#middlewares/validate-id.middleware.js'
 import {
 	createSchema,
 	updateSchema,
-	medicalRecordsQuerySchema
+	medicalRecordsQuerySchema,
+	attachmentParamsSchema
 } from '#validations/medical-records.validation.js'
 
 const MedicalRecordsRouter = Router()
@@ -21,6 +22,12 @@ MedicalRecordsRouter.get(
 	'/',
 	validate(medicalRecordsQuerySchema, 'query'),
 	medicalRecordsController.getAll
+)
+
+MedicalRecordsRouter.get(
+	'/attachments/:filename',
+	validate(attachmentParamsSchema, 'params'),
+	medicalRecordsController.getAttachment
 )
 
 MedicalRecordsRouter.get(

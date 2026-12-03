@@ -27,6 +27,17 @@ class MedicalRecordsController {
 		})
 	}
 
+	getAttachment = async (req, res, next) => {
+		const { filename } = req.params
+		const filePath = await medicalRecordsService.getAttachmentPath(req.user, filename)
+
+		res.sendFile(filePath, (err) => {
+			if (err && !res.headersSent) {
+				next(err)
+			}
+		})
+	}
+
 	create = async (req, res) => {
 		const medicalRecord = await medicalRecordsService.create(req.user, req.body, req.files)
 

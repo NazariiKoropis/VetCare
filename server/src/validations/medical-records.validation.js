@@ -60,4 +60,18 @@ const medicalRecordsQuerySchema = createListQuerySchema({
 	path: ['to']
 })
 
-export { createSchema, updateSchema, medicalRecordsQuerySchema }
+const attachmentParamsSchema = z.object({
+	filename: z
+		.string({ message: 'Filename is required' })
+		.trim()
+		.min(1, 'Filename cannot be empty')
+		.max(255, 'Filename must not exceed 255 characters')
+		.regex(/^[a-zA-Z0-9._-]+$/, 'Invalid filename format')
+})
+
+export {
+	createSchema,
+	updateSchema,
+	medicalRecordsQuerySchema,
+	attachmentParamsSchema
+}

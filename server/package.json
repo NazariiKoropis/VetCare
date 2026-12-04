@@ -31,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "imports": {
+    "#app.js": "./src/app.js",
     "#configs/*": "./src/configs/*",
     "#controllers/*": "./src/controllers/*",
     "#middlewares/*": "./src/middlewares/*",

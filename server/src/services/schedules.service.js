@@ -115,6 +115,25 @@ class SchedulesService {
 		}
 	}
 
+	#resolveBulkTargetDates({ from, to, daysOfWeek, dates }) {
+		if (Array.isArray(dates)) {
+			return [...dates].sort().map(parseDateOnly)
+		}
+
+		const allowedDays = daysOfWeek ? new Set(daysOfWeek) : null
+		const start = parseDateOnly(from)
+		const end = parseDateOnly(to)
+		const targetDates = []
+
+		for (const cursor = new Date(start); cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+			if (!allowedDays || allowedDays.has(cursor.getUTCDay())) {
+				targetDates.push(new Date(cursor))
+			}
+		}
+
+		return targetDates
+	}
+
 	async create(scheduleData) {
 		const { vetId, date, startTime, endTime, breakStart = null, breakEnd = null } = scheduleData
 
@@ -123,6 +142,89 @@ class SchedulesService {
 		// Uniqueness (vetId, date) is enforced by the DB; P2002 is mapped to 409 in error.middleware.js
 		return await prisma.schedule.create({
 			data: { vetId, date: parseDateOnly(date), startTime, endTime, breakStart, breakEnd }
+		})
+	}
+
+	async bulkCreate(bulkData) {
+		const {
+			vetId,
+			startTime,
+			endTime,
+			breakStart = null,
+			breakEnd = null,
+			from,
+			to,
+			daysOfWeek,
+			dates,
+			skipExisting = false
+		} = bulkData
+
+		await this.#ensureVetExists(vetId)
+
+		const targetDates = this.#resolveBulkTargetDates({ from, to, daysOfWeek, dates })
+
+		if (targetDates.length === 0) {
+			throw ApiError.badRequest('No dates match the specified range and daysOfWeek filter')
+		}
+
+		return await prisma.$transaction(async (tx) => {
+			const existingSchedules = await tx.schedule.findMany({
+				where: {
+					vetId,
+					date: { in: targetDates }
+				},
+				select: { date: true },
+				orderBy: { date: 'asc' }
+			})
+
+			const existingDateSet = new Set(
+				existingSchedules.map((s) => s.date.toISOString().split('T')[0])
+			)
+
+			if (!skipExisting && existingDateSet.size > 0) {
+				throw ApiError.conflict(
+					`Work shifts already exist for the following dates: ${[...existingDateSet].join(', ')}`
+				)
+			}
+
+			const datesToCreate = skipExisting
+				? targetDates.filter((d) => !existingDateSet.has(d.toISOString().split('T')[0]))
+				: targetDates
+
+			const skippedDates = skipExisting ? [...existingDateSet] : []
+
+			if (datesToCreate.length === 0) {
+				return {
+					schedules: [],
+					createdCount: 0,
+					skippedDates
+				}
+			}
+
+			await tx.schedule.createMany({
+				data: datesToCreate.map((date) => ({
+					vetId,
+					date,
+					startTime,
+					endTime,
+					breakStart,
+					breakEnd
+				}))
+			})
+
+			const createdSchedules = await tx.schedule.findMany({
+				where: {
+					vetId,
+					date: { in: datesToCreate }
+				},
+				orderBy: { date: 'asc' }
+			})
+
+			return {
+				schedules: createdSchedules,
+				createdCount: createdSchedules.length,
+				skippedDates
+			}
 		})
 	}
 

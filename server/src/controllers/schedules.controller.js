@@ -27,6 +27,20 @@ class SchedulesController {
 		})
 	}
 
+	bulkCreate = async (req, res) => {
+		const { schedules, createdCount, skippedDates } = await schedulesService.bulkCreate(req.body)
+
+		res.status(201).json({
+			success: true,
+			message: 'Work shifts created successfully',
+			data: {
+				schedules,
+				createdCount,
+				skippedDates
+			}
+		})
+	}
+
 	update = async (req, res) => {
 		const { id } = req.params
 		const schedule = await schedulesService.update(id, req.body)

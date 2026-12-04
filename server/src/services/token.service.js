@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { JWT_ACCESS_EXPIRES_IN, JWT_REFRESH_EXPIRES_IN } from '#configs/cookie.config.js'
 
@@ -7,9 +8,13 @@ class TokenService {
 			expiresIn: JWT_ACCESS_EXPIRES_IN
 		})
 
-		const refreshToken = jwt.sign(payload, process.env.SECRET_KEY_JWT_REFRESH, {
-			expiresIn: JWT_REFRESH_EXPIRES_IN
-		})
+		const refreshToken = jwt.sign(
+			{ ...payload, jti: randomUUID() },
+			process.env.SECRET_KEY_JWT_REFRESH,
+			{
+				expiresIn: JWT_REFRESH_EXPIRES_IN
+			}
+		)
 
 		return { accessToken, refreshToken }
 	}

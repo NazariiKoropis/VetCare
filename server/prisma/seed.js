@@ -1,0 +1,292 @@
+import 'dotenv/config'
+import path from 'node:path'
+import argon2 from 'argon2'
+import { Gender, Role } from '@prisma/client'
+import { prisma } from '#configs/prisma.js'
+import { formatLocalDate, parseDateOnly } from '#utils/date-time.js'
+
+const SEED_TAGS = [
+	{ name: 'Therapy', color: '#3B82F6' },
+	{ name: 'Surgery', color: '#EF4444' },
+	{ name: 'Dermatology', color: '#10B981' },
+	{ name: 'Cardiology', color: '#EC4899' },
+	{ name: 'Dentistry', color: '#F59E0B' },
+	{ name: 'Diagnostics', color: '#8B5CF6' }
+]
+
+const SEED_SERVICES = [
+	{
+		title: 'General Veterinary Consultation',
+		description: 'Comprehensive physical examination, anamnesis, and care recommendations.',
+		price: '500.00',
+		durationMinutes: 30,
+		category: 'Consultation'
+	},
+	{
+		title: 'Annual Vaccination Complex',
+		description: 'Pre-vaccination checkup and administration of core annual vaccine.',
+		price: '850.00',
+		durationMinutes: 30,
+		category: 'Vaccination'
+	},
+	{
+		title: 'Abdominal Ultrasound (FAST)',
+		description: 'Diagnostic ultrasound examination of abdominal organs.',
+		price: '950.00',
+		durationMinutes: 45,
+		category: 'Diagnostics'
+	},
+	{
+		title: 'Ultrasonic Dental Cleaning',
+		description: 'Tartar removal, polishing, and oral cavity sanitation.',
+		price: '1600.00',
+		durationMinutes: 60,
+		category: 'Dentistry'
+	},
+	{
+		title: 'Dermatological Consultation & Scraping',
+		description: 'Skin and coat examination with microscopic cytology.',
+		price: '700.00',
+		durationMinutes: 30,
+		category: 'Consultation'
+	},
+	{
+		title: 'Minor Soft Tissue Surgery',
+		description: 'Outpatient surgical procedure including postoperative care instructions.',
+		price: '2400.00',
+		durationMinutes: 60,
+		category: 'Surgery'
+	}
+]
+
+const SEED_VETS = [
+	{
+		email: 'vet.therapist@vetcare.com',
+		firstName: 'Olena',
+		lastName: 'Kovalenko',
+		phone: '+380671112233',
+		gender: Gender.FEMALE,
+		birthDate: new Date('1989-04-15T00:00:00.000Z'),
+		specialization: 'Chief Therapist & Dermatologist',
+		hireDate: new Date('2019-03-01T00:00:00.000Z'),
+		bio: 'Specializes in internal medicine, preventive care, and dermatology for cats and dogs.',
+		tagNames: ['Therapy', 'Dermatology', 'Diagnostics'],
+		serviceTitles: [
+			'General Veterinary Consultation',
+			'Annual Vaccination Complex',
+			'Dermatological Consultation & Scraping',
+			'Abdominal Ultrasound (FAST)'
+		]
+	},
+	{
+		email: 'vet.surgeon@vetcare.com',
+		firstName: 'Andrii',
+		lastName: 'Shevchenko',
+		phone: '+380672223344',
+		gender: Gender.MALE,
+		birthDate: new Date('1985-09-22T00:00:00.000Z'),
+		specialization: 'Veterinary Surgeon & Diagnostician',
+		hireDate: new Date('2017-06-12T00:00:00.000Z'),
+		bio: 'Performs soft tissue surgeries and diagnostic ultrasound examinations.',
+		tagNames: ['Surgery', 'Diagnostics', 'Cardiology'],
+		serviceTitles: [
+			'General Veterinary Consultation',
+			'Abdominal Ultrasound (FAST)',
+			'Minor Soft Tissue Surgery'
+		]
+	},
+	{
+		email: 'vet.dentist@vetcare.com',
+		firstName: 'Iryna',
+		lastName: 'Bondarenko',
+		phone: '+380673334455',
+		gender: Gender.FEMALE,
+		birthDate: new Date('1992-11-08T00:00:00.000Z'),
+		specialization: 'Veterinary Dentist & Therapist',
+		hireDate: new Date('2021-02-15T00:00:00.000Z'),
+		bio: 'Focused on veterinary dentistry, oral hygiene, and routine preventive checkups.',
+		tagNames: ['Dentistry', 'Therapy'],
+		serviceTitles: [
+			'General Veterinary Consultation',
+			'Annual Vaccination Complex',
+			'Ultrasonic Dental Cleaning'
+		]
+	}
+]
+
+const buildUpcomingClinicDates = (daysAhead = 14) => {
+	const todayUtcMidnight = parseDateOnly(formatLocalDate())
+	const dates = []
+
+	for (let offset = 0; offset < daysAhead; offset++) {
+		const candidate = new Date(todayUtcMidnight)
+		candidate.setUTCDate(candidate.getUTCDate() + offset)
+
+		// Skip Sundays (0) for default clinic schedule template
+		if (candidate.getUTCDay() !== 0) {
+			dates.push(candidate)
+		}
+	}
+
+	return dates
+}
+
+const seed = async () => {
+	const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@vetcare.com').trim().toLowerCase()
+	const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!'
+	const vetPassword = process.env.SEED_VET_PASSWORD || 'VetPass123!'
+
+	const [adminPasswordHash, vetPasswordHash] = await Promise.all([
+		argon2.hash(adminPassword),
+		argon2.hash(vetPassword)
+	])
+
+	// 1. First ADMIN user (idempotent upsert)
+	await prisma.user.upsert({
+		where: { email: adminEmail },
+		update: {
+			role: Role.ADMIN
+		},
+		create: {
+			email: adminEmail,
+			passwordHash: adminPasswordHash,
+			firstName: process.env.SEED_ADMIN_FIRST_NAME || 'System',
+			lastName: process.env.SEED_ADMIN_LAST_NAME || 'Administrator',
+			phone: '+380500000001',
+			gender: Gender.OTHER,
+			role: Role.ADMIN
+		}
+	})
+
+	// 2. Base Tags (idempotent upsert by unique name)
+	const tagRecords = await Promise.all(
+		SEED_TAGS.map((tag) =>
+			prisma.tag.upsert({
+				where: { name: tag.name },
+				update: { color: tag.color },
+				create: tag
+			})
+		)
+	)
+	const tagsByName = new Map(tagRecords.map((t) => [t.name, t]))
+
+	// 3. Base Services (idempotent check by case-insensitive title)
+	const serviceRecords = []
+	for (const svc of SEED_SERVICES) {
+		const existing = await prisma.service.findFirst({
+			where: {
+				title: { equals: svc.title, mode: 'insensitive' }
+			}
+		})
+
+		const record = existing
+			? await prisma.service.update({
+					where: { id: existing.id },
+					data: {
+						description: svc.description,
+						price: svc.price,
+						durationMinutes: svc.durationMinutes,
+						category: svc.category
+					}
+				})
+			: await prisma.service.create({ data: svc })
+
+		serviceRecords.push(record)
+	}
+	const servicesByTitle = new Map(serviceRecords.map((s) => [s.title, s]))
+
+	// 4. Test Veterinarians + Tags + Services + Upcoming Schedules
+	const upcomingDates = buildUpcomingClinicDates(14)
+
+	for (const vetDef of SEED_VETS) {
+		const user = await prisma.user.upsert({
+			where: { email: vetDef.email },
+			update: {
+				role: Role.VET
+			},
+			create: {
+				email: vetDef.email,
+				passwordHash: vetPasswordHash,
+				firstName: vetDef.firstName,
+				lastName: vetDef.lastName,
+				phone: vetDef.phone,
+				gender: vetDef.gender,
+				birthDate: vetDef.birthDate,
+				role: Role.VET
+			}
+		})
+
+		await prisma.veterinarian.upsert({
+			where: { userId: user.id },
+			update: {
+				specialization: vetDef.specialization,
+				hireDate: vetDef.hireDate,
+				bio: vetDef.bio
+			},
+			create: {
+				userId: user.id,
+				specialization: vetDef.specialization,
+				hireDate: vetDef.hireDate,
+				bio: vetDef.bio
+			}
+		})
+
+		const vetTagIds = vetDef.tagNames.map((name) => tagsByName.get(name)?.id).filter(Boolean)
+		if (vetTagIds.length > 0) {
+			await prisma.vetTag.createMany({
+				data: vetTagIds.map((tagId) => ({ vetId: user.id, tagId })),
+				skipDuplicates: true
+			})
+		}
+
+		const vetServiceIds = vetDef.serviceTitles
+			.map((title) => servicesByTitle.get(title)?.id)
+			.filter(Boolean)
+		if (vetServiceIds.length > 0) {
+			await prisma.vetService.createMany({
+				data: vetServiceIds.map((serviceId) => ({ vetId: user.id, serviceId })),
+				skipDuplicates: true
+			})
+		}
+
+		for (const shiftDate of upcomingDates) {
+			await prisma.schedule.upsert({
+				where: {
+					vetId_date: {
+						vetId: user.id,
+						date: shiftDate
+					}
+				},
+				update: {},
+				create: {
+					vetId: user.id,
+					date: shiftDate,
+					startTime: '09:00',
+					endTime: '18:00',
+					breakStart: '13:00',
+					breakEnd: '14:00'
+				}
+			})
+		}
+	}
+
+	console.log(
+		`✅ Seed completed: 1 ADMIN (${adminEmail}), ${tagRecords.length} tags, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
+	)
+}
+
+const isDirectExecution =
+	Boolean(process.argv[1]) && import.meta.filename === path.resolve(process.argv[1])
+
+if (isDirectExecution) {
+	seed()
+		.catch((error) => {
+			console.error('❌ Database seed failed:', error)
+			process.exit(1)
+		})
+		.finally(async () => {
+			await prisma.$disconnect()
+		})
+}
+
+export { seed }

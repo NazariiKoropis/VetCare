@@ -39,4 +39,27 @@ const petBasicSelect = {
 	}
 }
 
-export { userBasicSelect, ownerContactSelect, vetBasicSelect, serviceBasicSelect, petBasicSelect }
+const userProfileSelect = {
+	...ownerContactSelect,
+	gender: true,
+	birthDate: true,
+	role: true,
+	createdAt: true,
+	updatedAt: true,
+	veterinarian: {
+		select: {
+			specialization: true,
+			rating: true,
+			photoUrl: true
+		}
+	}
+}
+
+export {
+	userBasicSelect,
+	ownerContactSelect,
+	userProfileSelect,
+	vetBasicSelect,
+	serviceBasicSelect,
+	petBasicSelect
+}

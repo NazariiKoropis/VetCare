@@ -4,6 +4,7 @@ import { prisma } from '#configs/prisma.js'
 import errorMiddleware from '#middlewares/error.middleware.js'
 import { apiLimiter } from '#middlewares/rate-limit.middleware.js'
 import router from '#routes/index.js'
+import { authService } from '#services/auth.service.js'
 import ApiError from '#utils/api-error.js'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -52,11 +53,19 @@ app.use('*', (req, res, next) => {
 
 app.use(errorMiddleware)
 
+const SESSION_CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hour
+let sessionCleanupTimer = null
+
 const start = async () => {
 	try {
-
 		await prisma.$connect()
 		console.log('✅ Connected to PostgreSQL via Prisma successfully!')
+
+		await authService.cleanupExpiredSessions().catch(() => {})
+		sessionCleanupTimer = setInterval(() => {
+			authService.cleanupExpiredSessions().catch(() => {})
+		}, SESSION_CLEANUP_INTERVAL_MS)
+		sessionCleanupTimer.unref()
 
 		app.listen(PORT, HOST, () => {
 			console.log(`🚀 Server is running on http://${HOST}:${PORT}`)
@@ -80,6 +89,9 @@ process.on('uncaughtException', (err) => {
 
 const gracefulShutdown = async () => {
 	console.log('\n🛑 Shutting down gracefully...')
+	if (sessionCleanupTimer) {
+		clearInterval(sessionCleanupTimer)
+	}
 	await prisma.$disconnect()
 	process.exit(0)
 }

@@ -49,6 +49,18 @@ class AuthController {
 		})
 	}
 
+	logoutAll = async (req, res) => {
+		await authService.logoutAll(req.user.id)
+
+		res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+
+		res.status(200).json({
+			success: true,
+			message: 'Successfully logged out from all devices',
+			data: null
+		})
+	}
+
 	refresh = async (req, res) => {
 		const { refreshToken } = req.cookies
 		const userAgent = req.headers['user-agent'] || 'Unknown Device'
@@ -73,6 +85,54 @@ class AuthController {
 			success: true,
 			message: 'User profile fetched successfully',
 			data: { user }
+		})
+	}
+
+	updateProfile = async (req, res) => {
+		const user = await authService.updateProfile(req.user.id, req.body)
+
+		res.status(200).json({
+			success: true,
+			message: 'User profile updated successfully',
+			data: { user }
+		})
+	}
+
+	changePassword = async (req, res) => {
+		const { refreshToken } = req.cookies
+		await authService.changePassword(req.user.id, req.body, refreshToken)
+
+		res.status(200).json({
+			success: true,
+			message: 'Password updated successfully',
+			data: null
+		})
+	}
+
+	getSessions = async (req, res) => {
+		const { refreshToken } = req.cookies
+		const sessions = await authService.getSessions(req.user.id, refreshToken)
+
+		res.status(200).json({
+			success: true,
+			message: 'Active sessions fetched successfully',
+			data: { sessions }
+		})
+	}
+
+	revokeSession = async (req, res) => {
+		const { id } = req.params
+		const { refreshToken } = req.cookies
+		const { isCurrentSession } = await authService.revokeSession(req.user.id, id, refreshToken)
+
+		if (isCurrentSession) {
+			res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+		}
+
+		res.status(200).json({
+			success: true,
+			message: 'Session revoked successfully',
+			data: null
 		})
 	}
 }

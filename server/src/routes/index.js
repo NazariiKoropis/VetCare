@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import AuthRouter from '#routes/auth.router.js'
+import UsersRouter from '#routes/users.router.js'
 import TagsRouter from '#routes/tags.router.js'
 import ServicesRouter from '#routes/services.router.js'
 import PetsRouter from '#routes/pets.router.js'
@@ -12,6 +13,7 @@ import ReviewsRouter from '#routes/reviews.router.js'
 const router = Router()
 
 router.use('/auth', AuthRouter)
+router.use('/users', UsersRouter)
 router.use('/tags', TagsRouter)
 router.use('/services', ServicesRouter)
 router.use('/pets', PetsRouter)

@@ -1,13 +1,24 @@
+import argon2 from 'argon2'
+import dayjs from 'dayjs'
+import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
+import { userProfileSelect } from '#configs/prisma-selects.js'
+import { REFRESH_TOKEN_DAYS } from '#configs/cookie.config.js'
 import { tokenService } from '#services/token.service.js'
 import ApiError from '#utils/api-error.js'
 import { hashToken } from '#utils/hash-token.js'
-import { REFRESH_TOKEN_DAYS } from '#configs/cookie.config.js'
-import { Role } from '@prisma/client'
-import argon2 from 'argon2'
-import dayjs from 'dayjs'
 
 class AuthService {
+	async cleanupExpiredSessions() {
+		const { count } = await prisma.session.deleteMany({
+			where: {
+				expiresAt: { lte: new Date() }
+			}
+		})
+
+		return count
+	}
+
 	async register(userData, device) {
 		const { email, password, firstName, lastName, phone, gender, birthDate } = userData
 
@@ -18,8 +29,8 @@ class AuthService {
 			passwordHash,
 			firstName,
 			lastName,
-			phone,
-			gender,
+			phone: phone ?? null,
+			gender: gender ?? null,
 			birthDate: birthDate ? new Date(birthDate) : null,
 			role: Role.CLIENT
 		}
@@ -73,15 +84,22 @@ class AuthService {
 			role: user.role
 		})
 
-
-		await prisma.session.create({
-			data: {
-				userId: user.id,
-				token: hashToken(tokens.refreshToken),
-				device,
-				expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
-			}
-		})
+		await prisma.$transaction([
+			prisma.session.deleteMany({
+				where: {
+					userId: user.id,
+					expiresAt: { lte: new Date() }
+				}
+			}),
+			prisma.session.create({
+				data: {
+					userId: user.id,
+					token: hashToken(tokens.refreshToken),
+					device,
+					expiresAt: dayjs().add(REFRESH_TOKEN_DAYS, 'day').toDate()
+				}
+			})
+		])
 
 		const userInfo = {
 			id: user.id,
@@ -100,6 +118,14 @@ class AuthService {
 		await prisma.session.deleteMany({
 			where: { token: hashToken(refreshToken) }
 		})
+	}
+
+	async logoutAll(userId) {
+		await prisma.session.deleteMany({
+			where: { userId }
+		})
+
+		return null
 	}
 
 	async refresh(refreshToken, device) {
@@ -154,29 +180,10 @@ class AuthService {
 		return { user, ...tokens }
 	}
 
-
 	async getMe(userId) {
 		const user = await prisma.user.findUnique({
 			where: { id: userId },
-			select: {
-				id: true,
-				email: true,
-				firstName: true,
-				lastName: true,
-				phone: true,
-				gender: true,
-				birthDate: true,
-				role: true,
-				createdAt: true,
-
-				veterinarian: {
-					select: {
-						specialization: true,
-						rating: true,
-						photoUrl: true
-					}
-				}
-			}
+			select: userProfileSelect
 		})
 
 		if (!user) {
@@ -184,6 +191,127 @@ class AuthService {
 		}
 
 		return user
+	}
+
+	async updateProfile(userId, profileData) {
+		const existing = await prisma.user.findUnique({
+			where: { id: userId },
+			select: { id: true }
+		})
+
+		if (!existing) {
+			throw ApiError.notFound('User not found')
+		}
+
+		const { firstName, lastName, phone, gender, birthDate } = profileData
+
+		return await prisma.user.update({
+			where: { id: userId },
+			data: {
+				...(firstName !== undefined && { firstName }),
+				...(lastName !== undefined && { lastName }),
+				...(phone !== undefined && { phone }),
+				...(gender !== undefined && { gender }),
+				...(birthDate !== undefined && { birthDate })
+			},
+			select: userProfileSelect
+		})
+	}
+
+	async changePassword(userId, { currentPassword, newPassword }, currentRefreshToken = null) {
+		const user = await prisma.user.findUnique({
+			where: { id: userId },
+			select: { id: true, passwordHash: true }
+		})
+
+		if (!user) {
+			throw ApiError.notFound('User not found')
+		}
+
+		const isCurrentValid = await argon2.verify(user.passwordHash, currentPassword)
+		if (!isCurrentValid) {
+			throw ApiError.badRequest('Current password is incorrect')
+		}
+
+		const isSamePassword = await argon2.verify(user.passwordHash, newPassword)
+		if (isSamePassword) {
+			throw ApiError.badRequest('New password must be different from the current password')
+		}
+
+		const newPasswordHash = await argon2.hash(newPassword)
+		const currentTokenHash = currentRefreshToken ? hashToken(currentRefreshToken) : null
+
+		await prisma.$transaction([
+			prisma.user.update({
+				where: { id: userId },
+				data: { passwordHash: newPasswordHash }
+			}),
+			prisma.session.deleteMany({
+				where: {
+					userId,
+					...(currentTokenHash && { token: { not: currentTokenHash } })
+				}
+			})
+		])
+
+		return null
+	}
+
+	async getSessions(userId, currentRefreshToken = null) {
+		const now = new Date()
+
+		await prisma.session.deleteMany({
+			where: {
+				userId,
+				expiresAt: { lte: now }
+			}
+		})
+
+		const currentTokenHash = currentRefreshToken ? hashToken(currentRefreshToken) : null
+
+		const sessions = await prisma.session.findMany({
+			where: {
+				userId,
+				expiresAt: { gt: now }
+			},
+			select: {
+				id: true,
+				token: true,
+				device: true,
+				createdAt: true,
+				expiresAt: true
+			},
+			orderBy: { createdAt: 'desc' }
+		})
+
+		return sessions.map(({ token, ...session }) => ({
+			...session,
+			isCurrent: Boolean(currentTokenHash && token === currentTokenHash)
+		}))
+	}
+
+	async revokeSession(userId, sessionId, currentRefreshToken = null) {
+		const session = await prisma.session.findUnique({
+			where: { id: sessionId },
+			select: { id: true, userId: true, token: true }
+		})
+
+		if (!session) {
+			throw ApiError.notFound('Session not found')
+		}
+
+		if (session.userId !== userId) {
+			throw ApiError.forbidden('You do not have permission to revoke this session')
+		}
+
+		const currentTokenHash = currentRefreshToken ? hashToken(currentRefreshToken) : null
+		const isCurrentSession = Boolean(currentTokenHash && session.token === currentTokenHash)
+
+		await prisma.session.delete({
+			where: { id: sessionId }
+		})
+
+		return { isCurrentSession }
 	}
 }
 

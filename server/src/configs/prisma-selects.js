@@ -4,6 +4,12 @@ const userBasicSelect = {
 	lastName: true
 }
 
+const vetPublicUserSelect = {
+	...userBasicSelect,
+	gender: true,
+	createdAt: true
+}
+
 const ownerContactSelect = {
 	...userBasicSelect,
 	email: true,
@@ -57,6 +63,7 @@ const userProfileSelect = {
 
 export {
 	userBasicSelect,
+	vetPublicUserSelect,
 	ownerContactSelect,
 	userProfileSelect,
 	vetBasicSelect,

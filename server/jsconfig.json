@@ -3,6 +3,7 @@
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext",
 		"paths": {
+			"#app.js": ["./src/app.js"],
 			"#configs/*": ["./src/configs/*"],
 			"#controllers/*": ["./src/controllers/*"],
 			"#middlewares/*": ["./src/middlewares/*"],

@@ -1,8 +1,9 @@
 import argon2 from 'argon2'
 import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
-import { userBasicSelect, ownerContactSelect } from '#configs/prisma-selects.js'
+import { vetPublicUserSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
+import { formatLocalDate, parseDateOnly } from '#utils/date-time.js'
 import { removeFile } from '#utils/remove-file.js'
 import { formatService } from '#utils/format-service.js'
 import {
@@ -10,6 +11,8 @@ import {
 	buildPaginationMeta,
 	buildOrderBy
 } from '#utils/pagination.js'
+
+const UPCOMING_SCHEDULES_LIMIT = 30
 
 const VET_SORT_MAP = {
 	lastName: (dir) => ({ user: { lastName: dir } }),
@@ -19,31 +22,22 @@ const VET_SORT_MAP = {
 
 const DEFAULT_VET_ORDER_BY = { user: { lastName: 'asc' } }
 
-const vetUserSelect = {
-	...ownerContactSelect,
-	gender: true,
-	birthDate: true,
-	createdAt: true
-}
-
 const vetListInclude = {
-	user: { select: vetUserSelect },
+	user: { select: vetPublicUserSelect },
 	tags: { include: { tag: true } },
 	services: { include: { service: true } }
 }
 
-const vetDetailInclude = {
+const buildVetDetailInclude = () => ({
 	...vetListInclude,
-	schedules: { orderBy: { date: 'asc' } },
-	reviews: {
-		orderBy: { createdAt: 'desc' },
-		include: {
-			user: {
-				select: userBasicSelect
-			}
-		}
+	schedules: {
+		where: {
+			date: { gte: parseDateOnly(formatLocalDate()) }
+		},
+		orderBy: { date: 'asc' },
+		take: UPCOMING_SCHEDULES_LIMIT
 	}
-}
+})
 
 const formatVetProfile = (vet) => ({
 	userId: vet.userId,
@@ -55,8 +49,7 @@ const formatVetProfile = (vet) => ({
 	user: vet.user,
 	tags: vet.tags ? vet.tags.map((vt) => vt.tag) : [],
 	services: vet.services ? vet.services.map((vs) => formatService(vs.service)) : [],
-	...(vet.schedules && { schedules: vet.schedules }),
-	...(vet.reviews && { reviews: vet.reviews })
+	...(vet.schedules && { schedules: vet.schedules })
 })
 
 class VetsService {
@@ -108,7 +101,7 @@ class VetsService {
 	async getVetById(id) {
 		const vet = await prisma.veterinarian.findUnique({
 			where: { userId: id },
-			include: vetDetailInclude
+			include: buildVetDetailInclude()
 		})
 
 		if (!vet) {
@@ -172,7 +165,7 @@ class VetsService {
 					}
 				})
 			},
-			include: vetDetailInclude
+			include: buildVetDetailInclude()
 		})
 
 		return formatVetProfile(createdVet)
@@ -243,7 +236,7 @@ class VetsService {
 					}
 				})
 			},
-			include: vetDetailInclude
+			include: buildVetDetailInclude()
 		})
 
 		if (newPhotoUrl && existingVet.photoUrl) {

@@ -14,6 +14,7 @@
 					var prefersDark =
 						window.matchMedia &&
 						window.matchMedia('(prefers-color-scheme: dark)').matches
+
 					var theme =
 						saved === 'light' || saved === 'dark'
 							? saved
@@ -21,6 +22,7 @@
 								? 'dark'
 								: 'light'
 					var root = document.documentElement
+
 					root.setAttribute('data-theme', theme)
 					root.classList.toggle('dark', theme === 'dark')
 				} catch (e) {

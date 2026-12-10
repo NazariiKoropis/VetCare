@@ -1,6 +1,10 @@
+// External libraries
 import { create } from 'zustand'
 
+// API & hooks
 import { apiClient, refreshSession } from '@api/axios.js'
+
+// Constants, config & utils
 import { queryClient } from '@config/query-client.js'
 
 const initialState = {

@@ -1,3 +1,4 @@
+// External libraries
 import { QueryClient } from '@tanstack/react-query'
 
 const createQueryClient = () =>

@@ -1,8 +1,13 @@
+// External libraries
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
+// State & schemas
 import { useAuthStore } from '@store/auth.store.js'
+
+// Constants, config & utils
 import { resolvePostAuthRedirect } from '@utils/navigation.js'
 
+// Components
 import Spinner from '@ui/Spinner.jsx'
 
 function PublicOnlyRoute({ children }) {

@@ -1,3 +1,4 @@
+// Constants, config & utils
 import { env } from '@config/env.js'
 
 const formatPrice = (value, currency = '₴') => {

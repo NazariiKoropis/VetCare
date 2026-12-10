@@ -1,8 +1,11 @@
+// External libraries
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
+// Constants, config & utils
 import { ROLES } from '@constants/roles.js'
 import { ROUTES } from '@constants/routes.js'
 
+// Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'

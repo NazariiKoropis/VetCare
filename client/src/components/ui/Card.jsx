@@ -1,3 +1,4 @@
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 const CARD_PADDINGS = {

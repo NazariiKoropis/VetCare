@@ -1,10 +1,15 @@
+// External libraries
 import { Outlet } from 'react-router-dom'
 
-import { FOOTER_VARIANTS, HEADER_VARIANTS } from '@constants/layout.js'
+// State & schemas
 import { useAuthStore } from '@store/auth.store.js'
+
+// Constants, config & utils
+import { FOOTER_VARIANTS, HEADER_VARIANTS } from '@constants/layout.js'
 import { cn } from '@utils/cn.js'
 import { getDefaultRouteByRole } from '@utils/navigation.js'
 
+// Components
 import Footer from '@layout/Footer.jsx'
 import Header from '@layout/Header.jsx'
 

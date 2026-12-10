@@ -1,5 +1,7 @@
+// External libraries
 import { Link } from 'react-router-dom'
 
+// Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
 

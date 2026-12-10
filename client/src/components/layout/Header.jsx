@@ -1,7 +1,9 @@
+// Constants, config & utils
 import { HEADER_VARIANTS } from '@constants/layout.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
 
+// Components
 import Logo from '@shared/Logo.jsx'
 
 function Header({

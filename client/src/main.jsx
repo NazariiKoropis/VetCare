@@ -1,6 +1,11 @@
+// External libraries
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+
+// Components
+import App from '@/App.jsx'
+
+// Local modules & styles
 import './style.css'
 
 createRoot(document.getElementById('root')).render(

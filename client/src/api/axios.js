@@ -1,7 +1,11 @@
+// External libraries
 import axios from 'axios'
 
-import { env } from '@config/env.js'
+// State & schemas
 import { useAuthStore } from '@store/auth.store.js'
+
+// Constants, config & utils
+import { env } from '@config/env.js'
 
 const AUTH_REFRESH_EXCLUDED_PATHS = [
 	'/auth/login',

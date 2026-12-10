@@ -1,6 +1,8 @@
+// External libraries
 import { useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 function Select({

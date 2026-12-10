@@ -1,3 +1,4 @@
+// Constants, config & utils
 import { env } from '@config/env.js'
 
 const UNSAFE_PROTOCOL_REGEX = /^(javascript|data|vbscript):/i

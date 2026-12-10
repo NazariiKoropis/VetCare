@@ -1,7 +1,9 @@
+// External libraries
 import { useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 const MODAL_SIZES = {

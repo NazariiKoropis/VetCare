@@ -1,5 +1,7 @@
+// External libraries
 import { useId } from 'react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 function Input({

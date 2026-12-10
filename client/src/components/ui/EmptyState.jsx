@@ -1,8 +1,11 @@
+// External libraries
 import { isValidElement } from 'react'
 import { Inbox } from 'lucide-react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
+// Components
 import Button from '@ui/Button.jsx'
 
 function EmptyState({

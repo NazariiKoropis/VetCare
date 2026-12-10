@@ -1,5 +1,7 @@
+// External libraries
 import { create } from 'zustand'
 
+// Constants, config & utils
 import {
 	STORAGE_KEYS,
 	DEFAULT_THEME,

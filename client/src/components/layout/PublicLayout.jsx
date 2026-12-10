@@ -1,7 +1,10 @@
+// External libraries
 import { Outlet } from 'react-router-dom'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
+// Components
 import Header from '@layout/Header.jsx'
 import Footer from '@layout/Footer.jsx'
 

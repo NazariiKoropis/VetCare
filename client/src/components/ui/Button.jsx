@@ -1,5 +1,7 @@
+// External libraries
 import { Loader2 } from 'lucide-react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 const BUTTON_VARIANTS = {

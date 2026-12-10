@@ -1,8 +1,10 @@
+// Constants, config & utils
 import { env } from '@config/env.js'
 import { FOOTER_VARIANTS } from '@constants/layout.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
 
+// Components
 import Logo from '@shared/Logo.jsx'
 
 function Footer({

@@ -1,11 +1,16 @@
+// External libraries
 import { useEffect } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
 
-import { queryClient } from '@config/query-client.js'
+// State & schemas
 import { useAuthStore } from '@store/auth.store.js'
 import { applyThemeToDom, useThemeStore } from '@store/theme.store.js'
 
+// Constants, config & utils
+import { queryClient } from '@config/query-client.js'
+
+// Components
 import Spinner from '@ui/Spinner.jsx'
 
 let sessionBootstrapPromise = null

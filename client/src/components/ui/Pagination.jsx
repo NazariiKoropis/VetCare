@@ -1,5 +1,7 @@
+// External libraries
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+// Constants, config & utils
 import { cn } from '@utils/cn.js'
 
 const buildPaginationRange = (currentPage, totalPages) => {

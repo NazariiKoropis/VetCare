@@ -10,12 +10,14 @@ function Footer({
 	to = ROUTES.HOME,
 	variant = FOOTER_VARIANTS.FULL,
 	logoLabel,
-	children,
+	children
 }) {
 	const isCompact = variant === FOOTER_VARIANTS.COMPACT
+
 	const currentYear = new Date().getFullYear()
+
 	const resolvedLogoLabel =
-		logoLabel || (isCompact ? 'VetCare — До кабінету' : 'VetCare — На головну')
+		logoLabel || (isCompact ? 'VetCare - До кабінету' : 'VetCare - На головну')
 
 	return (
 		<footer

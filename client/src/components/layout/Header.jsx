@@ -9,11 +9,13 @@ function Header({
 	to = ROUTES.HOME,
 	variant = HEADER_VARIANTS.PUBLIC,
 	logoLabel,
-	children,
+	children
 }) {
 	const isWorkspace = variant === HEADER_VARIANTS.WORKSPACE
+
 	const resolvedLogoLabel =
-		logoLabel || (isWorkspace ? 'VetCare — До кабінету' : 'VetCare — На головну')
+		logoLabel ||
+		(isWorkspace ? 'VetCare - До кабінету' : 'VetCare - На головну')
 
 	return (
 		<header

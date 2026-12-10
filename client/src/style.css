@@ -3,6 +3,8 @@
 @variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 :root {
+	color-scheme: light;
+
 	--bg-page: #fbf9f5;
 	--bg-surface: #ffffff;
 	--bg-subtle: #efece4;
@@ -36,6 +38,8 @@
 
 [data-theme='dark'],
 .dark {
+	color-scheme: dark;
+
 	--bg-page: #0f1714;
 	--bg-surface: #16221e;
 	--bg-subtle: #1b2a25;
@@ -88,6 +92,15 @@
 	--color-accent-hover: var(--brand-accent-hover);
 	--color-accent-soft: var(--brand-accent-soft);
 	--color-accent-foreground: var(--brand-accent-foreground);
+
+	--color-status-pending-bg: var(--status-pending-bg);
+	--color-status-pending-text: var(--status-pending-text);
+	--color-status-confirmed-bg: var(--status-confirmed-bg);
+	--color-status-confirmed-text: var(--status-confirmed-text);
+	--color-status-completed-bg: var(--status-completed-bg);
+	--color-status-completed-text: var(--status-completed-text);
+	--color-status-cancelled-bg: var(--status-cancelled-bg);
+	--color-status-cancelled-text: var(--status-cancelled-text);
 }
 
 @layer base {

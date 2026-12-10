@@ -2,12 +2,15 @@ import { Outlet } from 'react-router-dom'
 
 import { cn } from '@utils/cn.js'
 
+import Header from '@layout/Header.jsx'
+import Footer from '@layout/Footer.jsx'
+
 function PublicLayout({ className, children }) {
 	return (
 		<div className="flex min-h-screen flex-col bg-page text-ink">
-			<main className={cn('flex-1', className)}>
-				{children ?? <Outlet />}
-			</main>
+			<Header />
+			<main className={cn('flex-1', className)}>{children ?? <Outlet />}</main>
+			<Footer />
 		</div>
 	)
 }

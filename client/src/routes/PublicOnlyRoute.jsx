@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuthStore } from '@store/auth.store.js'
-import { getDefaultRouteByRole } from '@utils/navigation.js'
+import { resolvePostAuthRedirect } from '@utils/navigation.js'
 
 import Spinner from '@ui/Spinner.jsx'
 
@@ -16,8 +16,7 @@ function PublicOnlyRoute({ children }) {
 	}
 
 	if (isAuthenticated && user) {
-		const redirectTo =
-			location.state?.from?.pathname || getDefaultRouteByRole(user.role)
+		const redirectTo = resolvePostAuthRedirect(location.state?.from, user.role)
 
 		return (
 			<Navigate

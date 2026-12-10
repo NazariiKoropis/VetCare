@@ -1,40 +1,33 @@
-import { useEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
 
+import { queryClient } from '@config/query-client.js'
 import { useAuthStore } from '@store/auth.store.js'
-import { useThemeStore } from '@store/theme.store.js'
+import { applyThemeToDom, useThemeStore } from '@store/theme.store.js'
 
 import Spinner from '@ui/Spinner.jsx'
-
-const createQueryClient = () =>
-	new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: 1,
-				refetchOnWindowFocus: false,
-			},
-			mutations: {
-				retry: 0,
-			},
-		},
-	})
 
 let sessionBootstrapPromise = null
 
 function AppProviders({ children }) {
-	const [queryClient] = useState(createQueryClient)
-
 	const theme = useThemeStore((state) => state.theme)
 	const isInitialized = useAuthStore((state) => state.isInitialized)
 	const initSession = useAuthStore((state) => state.initSession)
 
 	useEffect(() => {
-		if (typeof document === 'undefined') return
-
-		document.documentElement.setAttribute('data-theme', theme)
-		document.documentElement.classList.toggle('dark', theme === 'dark')
+		applyThemeToDom(theme)
 	}, [theme])
+
+	useEffect(() => {
+		const unsubscribe = useAuthStore.subscribe((state, prevState) => {
+			if (prevState.isAuthenticated && !state.isAuthenticated) {
+				queryClient.clear()
+			}
+		})
+
+		return unsubscribe
+	}, [])
 
 	useEffect(() => {
 		if (isInitialized) return

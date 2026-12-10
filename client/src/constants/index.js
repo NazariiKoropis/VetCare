@@ -22,10 +22,11 @@ export {
 
 export { ROUTES } from '@constants/routes.js'
 
+export { HEADER_VARIANTS, FOOTER_VARIANTS } from '@constants/layout.js'
+
 export {
 	STORAGE_KEYS,
 	DEFAULT_THEME,
 	AVAILABLE_THEMES,
-	DEFAULT_PAGE,
-	DEFAULT_PAGE_LIMIT,
+	DEFAULT_PAGINATION,
 } from '@constants/storage.js'

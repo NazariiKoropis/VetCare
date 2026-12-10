@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+
 import {
 	STORAGE_KEYS,
 	DEFAULT_THEME,
@@ -23,7 +24,9 @@ const getInitialTheme = () => {
 		const saved = window.localStorage.getItem(STORAGE_KEYS.THEME)
 		if (isValidTheme(saved)) return saved
 
-		const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
+		const prefersDark = window.matchMedia?.(
+			'(prefers-color-scheme: dark)'
+		).matches
 		return prefersDark ? 'dark' : DEFAULT_THEME
 	} catch {
 		return DEFAULT_THEME
@@ -53,4 +56,4 @@ const useThemeStore = create((set, get) => ({
 	},
 }))
 
-export { useThemeStore }
+export { useThemeStore, applyThemeToDom }

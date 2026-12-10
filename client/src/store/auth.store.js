@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import { apiClient } from '@api/axios.js'
+
+import { apiClient, refreshSession } from '@api/axios.js'
+import { queryClient } from '@config/query-client.js'
 
 const initialState = {
 	user: null,
@@ -12,9 +14,17 @@ const useAuthStore = create((set, get) => ({
 	...initialState,
 
 	setSession: ({ user, accessToken }) => {
+		const previousUserId = get().user?.id
+		const nextUserId = user !== undefined ? user?.id : previousUserId
+
+		if (previousUserId && nextUserId && previousUserId !== nextUserId) {
+			queryClient.clear()
+		}
+
 		set((state) => {
 			const newUser = user !== undefined ? user : state.user
-			const newToken = accessToken !== undefined ? accessToken : state.accessToken
+			const newToken =
+				accessToken !== undefined ? accessToken : state.accessToken
 
 			return {
 				user: newUser,
@@ -39,28 +49,25 @@ const useAuthStore = create((set, get) => ({
 	},
 
 	clearSession: () => {
+		const wasAuthenticated = Boolean(get().isAuthenticated || get().user)
+
 		set({
 			user: null,
 			accessToken: null,
 			isAuthenticated: false,
 			isInitialized: true,
 		})
+
+		if (wasAuthenticated) {
+			queryClient.clear()
+		}
 	},
 
 	initSession: async () => {
 		try {
-			const refreshResponse = await apiClient.get('/auth/refresh')
-			const { user, accessToken } = refreshResponse?.data?.data || {}
-
-			if (!user || !accessToken) {
-				get().clearSession()
-				return null
-			}
-
-			get().setSession({ user, accessToken })
+			const { user } = await refreshSession()
 			return user
 		} catch {
-			get().clearSession()
 			return null
 		}
 	},
@@ -72,6 +79,7 @@ const useAuthStore = create((set, get) => ({
 			// Ignore network/401 errors on logout and clear local session anyway
 		} finally {
 			get().clearSession()
+			queryClient.clear()
 		}
 	},
 }))

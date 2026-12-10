@@ -1,12 +1,15 @@
 import axios from 'axios'
+
 import { env } from '@config/env.js'
 import { useAuthStore } from '@store/auth.store.js'
 
 const AUTH_REFRESH_EXCLUDED_PATHS = [
 	'/auth/login',
+	'/auth/registration',
 	'/auth/register',
 	'/auth/refresh',
 	'/auth/logout',
+	'/auth/password',
 ]
 
 const apiClient = axios.create({
@@ -27,24 +30,57 @@ const refreshClient = axios.create({
 	},
 })
 
-let isRefreshing = false
-let pendingQueue = []
+const isAuthExcludedRequest = (url = '') => {
+	const cleanPath = String(url).split('?')[0].replace(/\/+$/, '')
 
-const resolveQueue = (error, accessToken = null) => {
-
-	pendingQueue.forEach(({ resolve, reject }) => {
-		if (error) {
-			reject(error)
-		} else {
-			resolve(accessToken)
-		}
-	})
-
-	pendingQueue = []
+	return AUTH_REFRESH_EXCLUDED_PATHS.some(
+		(excludedPath) =>
+			cleanPath === excludedPath || cleanPath.endsWith(excludedPath)
+	)
 }
 
-const isAuthExcludedRequest = (url = '') =>
-	AUTH_REFRESH_EXCLUDED_PATHS.some((path) => url.includes(path))
+let refreshPromise = null
+
+const refreshSession = () => {
+	if (refreshPromise) {
+		return refreshPromise
+	}
+
+	refreshPromise = (async () => {
+		try {
+			const refreshResponse = await refreshClient.get('/auth/refresh')
+			const nextAccessToken = refreshResponse?.data?.data?.accessToken ?? null
+			const nextUser = refreshResponse?.data?.data?.user ?? null
+			const authStore = useAuthStore.getState()
+			const resolvedUser = nextUser ?? authStore.user
+
+			if (!nextAccessToken || !resolvedUser) {
+				throw new Error('Incomplete session payload in refresh response')
+			}
+
+			authStore.setSession({
+				user: resolvedUser,
+				accessToken: nextAccessToken,
+			})
+
+			return {
+				user: resolvedUser,
+				accessToken: nextAccessToken,
+			}
+		} catch (refreshError) {
+			const authStore = useAuthStore.getState()
+			if (typeof authStore.clearSession === 'function') {
+				authStore.clearSession()
+			}
+
+			throw refreshError
+		} finally {
+			refreshPromise = null
+		}
+	})()
+
+	return refreshPromise
+}
 
 apiClient.interceptors.request.use(
 	(config) => {
@@ -79,70 +115,15 @@ apiClient.interceptors.response.use(
 			return Promise.reject(error)
 		}
 
-		if (isRefreshing) {
-
-			return new Promise((resolve, reject) => {
-				pendingQueue.push({
-					resolve: (nextToken) => {
-						originalRequest._retry = true
-						originalRequest.headers = originalRequest.headers || {}
-						if (nextToken) {
-							originalRequest.headers.Authorization = `Bearer ${nextToken}`
-						}
-						resolve(apiClient(originalRequest))
-					},
-					reject,
-				})
-			})
-
-		}
-
 		originalRequest._retry = true
-		isRefreshing = true
 
-		try {
+		const { accessToken } = await refreshSession()
 
-			const refreshResponse = await refreshClient.get('/auth/refresh')
-			const nextAccessToken = refreshResponse?.data?.data?.accessToken ?? null
-			const nextUser = refreshResponse?.data?.data?.user ?? null
+		originalRequest.headers = originalRequest.headers || {}
+		originalRequest.headers.Authorization = `Bearer ${accessToken}`
 
-			if (!nextAccessToken) {
-				throw new Error('Missing access token in refresh response')
-			}
-
-			const authStore = useAuthStore.getState()
-
-			if (typeof authStore.setSession === 'function') {
-				authStore.setSession({
-					accessToken: nextAccessToken,
-					...(nextUser ? { user: nextUser } : {}),
-				})
-			} else if (typeof authStore.setAccessToken === 'function') {
-				authStore.setAccessToken(nextAccessToken)
-			}
-
-			resolveQueue(null, nextAccessToken)
-
-			originalRequest.headers = originalRequest.headers || {}
-			originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`
-			return apiClient(originalRequest)
-		} catch (refreshError) {
-
-			resolveQueue(refreshError, null)
-
-			const authStore = useAuthStore.getState()
-			if (typeof authStore.clearSession === 'function') {
-				authStore.clearSession()
-			} else if (typeof authStore.logout === 'function') {
-				authStore.logout()
-			}
-
-			return Promise.reject(refreshError)
-
-		} finally {
-			isRefreshing = false
-		}
+		return apiClient(originalRequest)
 	}
 )
 
-export { apiClient }
+export { apiClient, refreshSession }

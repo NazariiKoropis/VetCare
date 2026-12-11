@@ -96,7 +96,12 @@ apiClient.interceptors.request.use(
 		}
 
 		if (config.data instanceof FormData && config.headers) {
-			delete config.headers['Content-Type']
+			if (typeof config.headers.delete === 'function') {
+				config.headers.delete('Content-Type')
+			} else {
+				delete config.headers['Content-Type']
+				delete config.headers['content-type']
+			}
 		}
 
 		return config

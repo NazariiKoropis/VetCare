@@ -67,10 +67,10 @@ const queryKeys = {
 		list: (params = {}) => ['appointments', 'list', cleanQueryParams(params)],
 		details: () => ['appointments', 'detail'],
 		detail: (id) => ['appointments', 'detail', String(id)],
-		slots: () => ['appointments', 'available-slots'],
+		slots: () => ['appointments', 'slots'],
 		availableSlots: (params = {}) => [
 			'appointments',
-			'available-slots',
+			'slots',
 			cleanQueryParams(params),
 		],
 	},
@@ -90,6 +90,7 @@ const queryKeys = {
 	reviews: {
 		all: ['reviews'],
 		lists: () => ['reviews', 'list'],
+		myList: (params = {}) => ['reviews', 'list', 'my', cleanQueryParams(params)],
 		list: (params = {}) => ['reviews', 'list', cleanQueryParams(params)],
 		byVet: (vetId, params = {}) => [
 			'reviews',

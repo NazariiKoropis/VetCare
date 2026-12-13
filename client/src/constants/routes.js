@@ -1,6 +1,7 @@
 const ROUTES = {
 	HOME: '/',
 	SERVICES: '/services',
+	ABOUT_US: '/about-us',
 	VETS: '/vets',
 	VET_DETAIL: '/vets/:id',
 	LOGIN: '/login',

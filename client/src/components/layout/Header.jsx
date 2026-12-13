@@ -1,3 +1,6 @@
+// External libraries
+import { Link, NavLink } from 'react-router-dom'
+
 // Constants, config & utils
 import { HEADER_VARIANTS } from '@constants/layout.js'
 import { ROUTES } from '@constants/routes.js'
@@ -7,12 +10,18 @@ import { cn } from '@utils/cn.js'
 import Logo from '@shared/Logo.jsx'
 import ThemeToggle from '@shared/ThemeToggle.jsx'
 
+const PUBLIC_NAVIGATION = [
+	{ to: ROUTES.SERVICES, label: 'Послуги' },
+	{ to: ROUTES.VETS, label: 'Лікарі' },
+	{ to: ROUTES.ABOUT_US, label: 'Про нас' }
+]
+
 function Header({
 	className,
 	to = ROUTES.HOME,
 	variant = HEADER_VARIANTS.PUBLIC,
 	logoLabel,
-	children,
+	children
 }) {
 	const isWorkspace = variant === HEADER_VARIANTS.WORKSPACE
 
@@ -23,19 +32,64 @@ function Header({
 	return (
 		<header
 			className={cn(
-				'sticky top-0 z-30 border-b border-border-subtle',
+				'sticky top-0 z-30 border-b border-border-subtle transition-colors duration-200 motion-reduce:transition-none',
 				isWorkspace ? 'bg-surface' : 'bg-surface/90 backdrop-blur-md',
 				className
 			)}
 		>
 			<div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-				<Logo
-					to={to}
-					label={resolvedLogoLabel}
-				/>
+				<div className="flex shrink-0 items-center md:flex-1">
+					<Logo
+						to={to}
+						label={resolvedLogoLabel}
+					/>
+				</div>
 
-				<div className="flex items-center gap-3">
+				{!isWorkspace && (
+					<nav
+						aria-label="Основна навігація"
+						className="hidden md:flex md:flex-1 md:items-center md:justify-center"
+					>
+						<ul className="flex items-center gap-1">
+							{PUBLIC_NAVIGATION.map(item => (
+								<li key={item.to}>
+									<NavLink
+										to={item.to}
+										className={({ isActive }) =>
+											cn(
+												'inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150',
+												isActive
+													? 'bg-primary/10 text-primary'
+													: 'text-muted hover:bg-subtle hover:text-ink'
+											)
+										}
+									>
+										{item.label}
+									</NavLink>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)}
+
+				<div className="flex shrink-0 items-center justify-end gap-2.5 sm:gap-3 md:flex-1">
+					{isWorkspace && (
+						<span className="hidden rounded-full bg-subtle px-3 py-1 text-xs font-medium text-muted sm:inline-flex">
+							Робоча панель
+						</span>
+					)}
+
 					{children}
+
+					{!isWorkspace && (
+						<Link
+							to={ROUTES.LOGIN}
+							className="inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-subtle"
+						>
+							Увійти
+						</Link>
+					)}
+
 					<ThemeToggle />
 				</div>
 			</div>

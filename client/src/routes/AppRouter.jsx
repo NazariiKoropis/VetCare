@@ -69,6 +69,15 @@ function AppRouter() {
 							/>
 						}
 					/>
+					<Route
+						path={ROUTES.ABOUT_US}
+						element={
+							<RoutePlaceholder
+								title="Про нас"
+								subtitle="Детальна інформацію про клініку"
+							/>
+						}
+					/>
 
 					{/* Guest-only auth routes */}
 					<Route element={<PublicOnlyRoute />}>

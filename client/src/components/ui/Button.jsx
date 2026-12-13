@@ -14,7 +14,7 @@ const BUTTON_VARIANTS = {
 	ghost:
 		'bg-transparent text-ink-muted hover:bg-subtle hover:text-ink focus-visible:ring-primary/30',
 	danger:
-		'bg-red-600 text-white shadow-xs hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 focus-visible:ring-red-500/40',
+		'bg-danger text-danger-foreground shadow-xs hover:bg-danger-hover focus-visible:ring-danger/40',
 }
 
 const BUTTON_SIZES = {

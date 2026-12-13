@@ -17,7 +17,7 @@ function Header({
 
 	const resolvedLogoLabel =
 		logoLabel ||
-		(isWorkspace ? 'VetCare - До кабінету' : 'VetCare - На головну')
+		(isWorkspace ? 'VetCare — До кабінету' : 'VetCare — На головну')
 
 	return (
 		<header

@@ -1,5 +1,5 @@
 // External libraries
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
 // Constants, config & utils
 import { ROLES } from '@constants/roles.js'
@@ -8,6 +8,7 @@ import { ROUTES } from '@constants/routes.js'
 // Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
+import NotFoundPage from '@pages/public/NotFoundPage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
 
@@ -254,16 +255,13 @@ function AppRouter() {
 					</Route>
 				</Route>
 
-				{/* Fallback redirect */}
-				<Route
-					path="*"
-					element={
-						<Navigate
-							to={ROUTES.HOME}
-							replace
-						/>
-					}
-				/>
+				{/* 404 Not Found fallback */}
+				<Route element={<PublicLayout />}>
+					<Route
+						path="*"
+						element={<NotFoundPage />}
+					/>
+				</Route>
 			</Routes>
 		</BrowserRouter>
 	)

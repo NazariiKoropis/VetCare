@@ -26,6 +26,11 @@
 	--brand-accent-soft: #faefe8;
 	--brand-accent-foreground: #ffffff;
 
+	--brand-danger: #c83a3a;
+	--brand-danger-hover: #ad2d2d;
+	--brand-danger-soft: #fdecec;
+	--brand-danger-foreground: #ffffff;
+
 	--status-pending-bg: #fef3c7;
 	--status-pending-text: #92400e;
 	--status-confirmed-bg: #e0f2fe;
@@ -61,6 +66,11 @@
 	--brand-accent-soft: #2e2019;
 	--brand-accent-foreground: #17100c;
 
+	--brand-danger: #f06a6a;
+	--brand-danger-hover: #f58484;
+	--brand-danger-soft: rgba(240, 106, 106, 0.16);
+	--brand-danger-foreground: #190a0a;
+
 	--status-pending-bg: rgba(245, 158, 11, 0.16);
 	--status-pending-text: #fcd34d;
 	--status-confirmed-bg: rgba(56, 189, 248, 0.16);
@@ -92,6 +102,11 @@
 	--color-accent-hover: var(--brand-accent-hover);
 	--color-accent-soft: var(--brand-accent-soft);
 	--color-accent-foreground: var(--brand-accent-foreground);
+
+	--color-danger: var(--brand-danger);
+	--color-danger-hover: var(--brand-danger-hover);
+	--color-danger-soft: var(--brand-danger-soft);
+	--color-danger-foreground: var(--brand-danger-foreground);
 
 	--color-status-pending-bg: var(--status-pending-bg);
 	--color-status-pending-text: var(--status-pending-text);

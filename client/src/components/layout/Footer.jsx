@@ -19,7 +19,7 @@ function Footer({
 	const currentYear = new Date().getFullYear()
 
 	const resolvedLogoLabel =
-		logoLabel || (isCompact ? 'VetCare - До кабінету' : 'VetCare - На головну')
+		logoLabel || (isCompact ? 'VetCare — До кабінету' : 'VetCare — На головну')
 
 	return (
 		<footer

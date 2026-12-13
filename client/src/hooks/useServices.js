@@ -16,10 +16,16 @@ import {
 } from '@api/services.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const SERVICES_STALE_TIME = QUERY_STALE_TIME.CATALOG
+
 const useServices = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.services.list(params),
 		queryFn: () => getServices(params),
+		staleTime: SERVICES_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})
@@ -31,6 +37,7 @@ const useService = (id, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.services.detail(id),
 		queryFn: () => getServiceById(id),
+		staleTime: SERVICES_STALE_TIME,
 		enabled: Boolean(id) && enabled,
 		...restOptions,
 	})

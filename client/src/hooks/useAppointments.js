@@ -16,6 +16,11 @@ import {
 } from '@api/appointments.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const APPOINTMENTS_STALE_TIME = QUERY_STALE_TIME.REALTIME
+
 const invalidateAppointmentDependencies = (queryClient) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all }),
@@ -32,6 +37,7 @@ const useAvailableSlots = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.appointments.availableSlots(params),
 		queryFn: () => getAvailableSlots(params),
+		staleTime: APPOINTMENTS_STALE_TIME,
 		enabled: hasRequiredParams && enabled,
 		...restOptions,
 	})
@@ -41,6 +47,7 @@ const useAppointments = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.appointments.list(params),
 		queryFn: () => getAppointments(params),
+		staleTime: APPOINTMENTS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})
@@ -52,6 +59,7 @@ const useAppointment = (id, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.appointments.detail(id),
 		queryFn: () => getAppointmentById(id),
+		staleTime: APPOINTMENTS_STALE_TIME,
 		enabled: Boolean(id) && enabled,
 		...restOptions,
 	})

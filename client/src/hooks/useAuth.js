@@ -18,6 +18,11 @@ import { queryKeys } from '@hooks/query-keys.js'
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
 
+// Constants, config & utils
+import { clearQueryCache, QUERY_STALE_TIME } from '@config/query-client.js'
+
+const AUTH_STALE_TIME = QUERY_STALE_TIME.DOMAIN
+
 const useMe = (options = {}) => {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 	const { enabled = true, ...restOptions } = options
@@ -25,6 +30,7 @@ const useMe = (options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.auth.me(),
 		queryFn: getMe,
+		staleTime: AUTH_STALE_TIME,
 		enabled: Boolean(isAuthenticated) && enabled,
 		...restOptions,
 	})
@@ -37,6 +43,7 @@ const useSessions = (options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.auth.sessions(),
 		queryFn: getSessions,
+		staleTime: AUTH_STALE_TIME,
 		enabled: Boolean(isAuthenticated) && enabled,
 		...restOptions,
 	})
@@ -81,12 +88,14 @@ const useRegister = (options = {}) => {
 }
 
 const useLogout = (options = {}) => {
+	const queryClient = useQueryClient()
 	const { onSettled, ...restOptions } = options
 
 	return useMutation({
 		mutationFn: logout,
 		onSettled: async (response, error, variables, context) => {
 			useAuthStore.getState().clearSession()
+			clearQueryCache(queryClient)
 			await onSettled?.(response, error, variables, context)
 		},
 		...restOptions,
@@ -94,12 +103,14 @@ const useLogout = (options = {}) => {
 }
 
 const useLogoutAll = (options = {}) => {
+	const queryClient = useQueryClient()
 	const { onSettled, ...restOptions } = options
 
 	return useMutation({
 		mutationFn: logoutAll,
 		onSettled: async (response, error, variables, context) => {
 			useAuthStore.getState().clearSession()
+			clearQueryCache(queryClient)
 			await onSettled?.(response, error, variables, context)
 		},
 		...restOptions,

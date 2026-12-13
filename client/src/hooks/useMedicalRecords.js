@@ -16,6 +16,11 @@ import {
 } from '@api/medical-records.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const MEDICAL_RECORDS_STALE_TIME = QUERY_STALE_TIME.DOMAIN
+
 const invalidateMedicalRecordDependencies = (queryClient) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: queryKeys.medicalRecords.all }),
@@ -27,6 +32,7 @@ const useMedicalRecords = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.medicalRecords.list(params),
 		queryFn: () => getMedicalRecords(params),
+		staleTime: MEDICAL_RECORDS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})
@@ -39,6 +45,7 @@ const usePetMedicalRecords = (petId, params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.medicalRecords.list(mergedParams),
 		queryFn: () => getMedicalRecords(mergedParams),
+		staleTime: MEDICAL_RECORDS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		enabled: Boolean(petId) && enabled,
 		...restOptions,
@@ -51,6 +58,7 @@ const useMedicalRecord = (id, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.medicalRecords.detail(id),
 		queryFn: () => getMedicalRecordById(id),
+		staleTime: MEDICAL_RECORDS_STALE_TIME,
 		enabled: Boolean(id) && enabled,
 		...restOptions,
 	})

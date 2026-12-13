@@ -16,6 +16,11 @@ import {
 } from '@api/schedules.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const SCHEDULES_STALE_TIME = QUERY_STALE_TIME.REALTIME
+
 const invalidateScheduleDependencies = (queryClient) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all }),
@@ -29,6 +34,7 @@ const useVetSchedules = (vetId, params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.schedules.byVet(vetId, params),
 		queryFn: () => getVetSchedules(vetId, params),
+		staleTime: SCHEDULES_STALE_TIME,
 		placeholderData: keepPreviousData,
 		enabled: Boolean(vetId) && enabled,
 		...restOptions,

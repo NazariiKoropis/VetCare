@@ -10,10 +10,16 @@ import {
 import { createTag, deleteTag, getTags, updateTag } from '@api/tags.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const TAGS_STALE_TIME = QUERY_STALE_TIME.CATALOG
+
 const useTags = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.tags.list(params),
 		queryFn: () => getTags(params),
+		staleTime: TAGS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})

@@ -16,10 +16,16 @@ import {
 } from '@api/vets.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const VETS_STALE_TIME = QUERY_STALE_TIME.CATALOG
+
 const useVets = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.vets.list(params),
 		queryFn: () => getVets(params),
+		staleTime: VETS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})
@@ -31,6 +37,7 @@ const useVet = (id, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.vets.detail(id),
 		queryFn: () => getVetById(id),
+		staleTime: VETS_STALE_TIME,
 		enabled: Boolean(id) && enabled,
 		...restOptions,
 	})

@@ -16,10 +16,16 @@ import {
 } from '@api/pets.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const PETS_STALE_TIME = QUERY_STALE_TIME.DOMAIN
+
 const useMyPets = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.pets.myList(params),
 		queryFn: () => getMyPets(params),
+		staleTime: PETS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		...options,
 	})
@@ -31,6 +37,7 @@ const usePet = (id, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.pets.detail(id),
 		queryFn: () => getPetById(id),
+		staleTime: PETS_STALE_TIME,
 		enabled: Boolean(id) && enabled,
 		...restOptions,
 	})

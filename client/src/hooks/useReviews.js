@@ -19,6 +19,11 @@ import { queryKeys } from '@hooks/query-keys.js'
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
 
+// Constants, config & utils
+import { QUERY_STALE_TIME } from '@config/query-client.js'
+
+const REVIEWS_STALE_TIME = QUERY_STALE_TIME.DOMAIN
+
 const invalidateReviewDependencies = (queryClient) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all }),
@@ -31,6 +36,7 @@ const useVetReviews = (vetId, params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.reviews.byVet(vetId, params),
 		queryFn: () => getVetReviews(vetId, params),
+		staleTime: REVIEWS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		enabled: Boolean(vetId) && enabled,
 		...restOptions,
@@ -44,6 +50,7 @@ const useMyReviews = (params = {}, options = {}) => {
 	return useQuery({
 		queryKey: queryKeys.reviews.myList(params),
 		queryFn: () => getMyReviews(params),
+		staleTime: REVIEWS_STALE_TIME,
 		placeholderData: keepPreviousData,
 		enabled: Boolean(isAuthenticated) && enabled,
 		...restOptions,

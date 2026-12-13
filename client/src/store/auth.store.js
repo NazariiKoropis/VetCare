@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { apiClient, refreshSession } from '@api/axios.js'
 
 // Constants, config & utils
-import { queryClient } from '@config/query-client.js'
+import { clearQueryCache } from '@config/query-client.js'
 
 const initialState = {
 	user: null,
@@ -22,7 +22,7 @@ const useAuthStore = create((set, get) => ({
 		const nextUserId = user !== undefined ? user?.id : previousUserId
 
 		if (previousUserId && nextUserId && previousUserId !== nextUserId) {
-			queryClient.clear()
+			clearQueryCache()
 		}
 
 		set((state) => {
@@ -53,7 +53,9 @@ const useAuthStore = create((set, get) => ({
 	},
 
 	clearSession: () => {
-		const wasAuthenticated = Boolean(get().isAuthenticated || get().user)
+		const hadActiveState = Boolean(
+			get().isAuthenticated || get().user || get().accessToken
+		)
 
 		set({
 			user: null,
@@ -62,8 +64,8 @@ const useAuthStore = create((set, get) => ({
 			isInitialized: true,
 		})
 
-		if (wasAuthenticated) {
-			queryClient.clear()
+		if (hadActiveState) {
+			clearQueryCache()
 		}
 	},
 
@@ -83,7 +85,7 @@ const useAuthStore = create((set, get) => ({
 			// Ignore network/401 errors on logout and clear local session anyway
 		} finally {
 			get().clearSession()
-			queryClient.clear()
+			clearQueryCache()
 		}
 	},
 }))

@@ -5,13 +5,14 @@ import { cn } from '@utils/cn.js'
 
 // Components
 import Logo from '@shared/Logo.jsx'
+import ThemeToggle from '@shared/ThemeToggle.jsx'
 
 function Header({
 	className,
 	to = ROUTES.HOME,
 	variant = HEADER_VARIANTS.PUBLIC,
 	logoLabel,
-	children
+	children,
 }) {
 	const isWorkspace = variant === HEADER_VARIANTS.WORKSPACE
 
@@ -32,9 +33,11 @@ function Header({
 					to={to}
 					label={resolvedLogoLabel}
 				/>
-				{children ? (
-					<div className="flex items-center gap-3">{children}</div>
-				) : null}
+
+				<div className="flex items-center gap-3">
+					{children}
+					<ThemeToggle />
+				</div>
 			</div>
 		</header>
 	)

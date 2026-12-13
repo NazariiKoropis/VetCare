@@ -18,7 +18,6 @@ const queryKeys = {
 
 	pets: {
 		all: ['pets'],
-		lists: () => ['pets', 'list'],
 		myList: (params = {}) => ['pets', 'list', 'my', cleanQueryParams(params)],
 		list: (params = {}) => ['pets', 'list', cleanQueryParams(params)],
 		details: () => ['pets', 'detail'],

@@ -4,10 +4,14 @@ const PET_GENDER = {
 	OTHER: 'OTHER',
 }
 
+const GENDER = PET_GENDER
+
+const GENDER_VALUES = Object.values(PET_GENDER)
+
 const PET_GENDER_LABELS = {
 	[PET_GENDER.MALE]: 'Самець',
 	[PET_GENDER.FEMALE]: 'Самка',
 	[PET_GENDER.OTHER]: 'Не вказано',
 }
 
-export { PET_GENDER, PET_GENDER_LABELS }
+export { GENDER, GENDER_VALUES, PET_GENDER, PET_GENDER_LABELS }

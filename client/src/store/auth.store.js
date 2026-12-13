@@ -2,7 +2,11 @@
 import { create } from 'zustand'
 
 // API & hooks
-import { apiClient, refreshSession } from '@api/axios.js'
+import { logout as logoutRequest } from '@api/auth.api.js'
+import { refreshSession } from '@api/axios.js'
+
+// State & schemas
+import { useBookingStore } from '@store/booking.store.js'
 
 // Constants, config & utils
 import { clearQueryCache } from '@config/query-client.js'
@@ -14,6 +18,11 @@ const initialState = {
 	isInitialized: false,
 }
 
+const resetClientUserCaches = () => {
+	clearQueryCache()
+	useBookingStore.getState().resetBooking()
+}
+
 const useAuthStore = create((set, get) => ({
 	...initialState,
 
@@ -22,7 +31,7 @@ const useAuthStore = create((set, get) => ({
 		const nextUserId = user !== undefined ? user?.id : previousUserId
 
 		if (previousUserId && nextUserId && previousUserId !== nextUserId) {
-			clearQueryCache()
+			resetClientUserCaches()
 		}
 
 		set((state) => {
@@ -65,7 +74,9 @@ const useAuthStore = create((set, get) => ({
 		})
 
 		if (hadActiveState) {
-			clearQueryCache()
+			resetClientUserCaches()
+		} else {
+			useBookingStore.getState().resetBooking()
 		}
 	},
 
@@ -80,12 +91,12 @@ const useAuthStore = create((set, get) => ({
 
 	logout: async () => {
 		try {
-			await apiClient.post('/auth/logout')
+			await logoutRequest()
 		} catch {
 			// Ignore network/401 errors on logout and clear local session anyway
 		} finally {
 			get().clearSession()
-			clearQueryCache()
+			resetClientUserCaches()
 		}
 	},
 }))

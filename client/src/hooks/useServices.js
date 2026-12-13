@@ -70,7 +70,9 @@ const useUpdateService = (options = {}) => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.services.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
-				queryClient.invalidateQueries({ queryKey: ['appointments', 'slots'] }),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.appointments.slots(),
+				}),
 			])
 			await onSuccess?.(response, variables, context)
 		},
@@ -88,7 +90,9 @@ const useDeleteService = (options = {}) => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.services.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
-				queryClient.invalidateQueries({ queryKey: ['appointments', 'slots'] }),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.appointments.slots(),
+				}),
 			])
 			await onSuccess?.(response, variables, context)
 		},

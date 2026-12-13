@@ -109,6 +109,26 @@ apiClient.interceptors.request.use(
 	(error) => Promise.reject(error)
 )
 
+const unwrapBlobErrorData = async (error) => {
+	const responseData = error?.response?.data
+
+	if (
+		typeof Blob !== 'undefined' &&
+		responseData instanceof Blob &&
+		typeof responseData.type === 'string' &&
+		responseData.type.toLowerCase().includes('application/json')
+	) {
+		try {
+			const rawText = await responseData.text()
+			error.response.data = JSON.parse(rawText)
+		} catch {
+			// Preserve original Blob if parsing fails
+		}
+	}
+
+	return error
+}
+
 apiClient.interceptors.response.use(
 	(response) => response,
 	async (error) => {
@@ -121,17 +141,21 @@ apiClient.interceptors.response.use(
 			originalRequest._retry ||
 			isAuthExcludedRequest(originalRequest.url)
 		) {
-			return Promise.reject(error)
+			return Promise.reject(await unwrapBlobErrorData(error))
 		}
 
 		originalRequest._retry = true
 
-		const { accessToken } = await refreshSession()
+		try {
+			const { accessToken } = await refreshSession()
 
-		originalRequest.headers = originalRequest.headers || {}
-		originalRequest.headers.Authorization = `Bearer ${accessToken}`
+			originalRequest.headers = originalRequest.headers || {}
+			originalRequest.headers.Authorization = `Bearer ${accessToken}`
 
-		return apiClient(originalRequest)
+			return apiClient(originalRequest)
+		} catch (refreshError) {
+			return Promise.reject(await unwrapBlobErrorData(refreshError))
+		}
 	}
 )
 

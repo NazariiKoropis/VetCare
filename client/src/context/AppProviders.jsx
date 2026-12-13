@@ -5,10 +5,11 @@ import { Toaster } from 'react-hot-toast'
 
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
+import { useBookingStore } from '@store/booking.store.js'
 import { applyThemeToDom, useThemeStore } from '@store/theme.store.js'
 
 // Constants, config & utils
-import { queryClient } from '@config/query-client.js'
+import { clearQueryCache, queryClient } from '@config/query-client.js'
 
 // Components
 import Spinner from '@ui/Spinner.jsx'
@@ -16,9 +17,9 @@ import Spinner from '@ui/Spinner.jsx'
 let sessionBootstrapPromise = null
 
 function AppProviders({ children }) {
-	const theme = useThemeStore((state) => state.theme)
-	const isInitialized = useAuthStore((state) => state.isInitialized)
-	const initSession = useAuthStore((state) => state.initSession)
+	const theme = useThemeStore(state => state.theme)
+	const isInitialized = useAuthStore(state => state.isInitialized)
+	const initSession = useAuthStore(state => state.initSession)
 
 	useEffect(() => {
 		applyThemeToDom(theme)
@@ -27,7 +28,8 @@ function AppProviders({ children }) {
 	useEffect(() => {
 		const unsubscribe = useAuthStore.subscribe((state, prevState) => {
 			if (prevState.isAuthenticated && !state.isAuthenticated) {
-				queryClient.clear()
+				clearQueryCache()
+				useBookingStore.getState().resetBooking()
 			}
 		})
 
@@ -46,7 +48,14 @@ function AppProviders({ children }) {
 
 	return (
 		<QueryClientProvider client={queryClient}>
-			{isInitialized ? children : <Spinner fullScreen size="lg" />}
+			{isInitialized ? (
+				children
+			) : (
+				<Spinner
+					fullScreen
+					size="lg"
+				/>
+			)}
 			<Toaster
 				position="top-right"
 				toastOptions={{
@@ -54,8 +63,8 @@ function AppProviders({ children }) {
 					style: {
 						background: 'var(--bg-surface)',
 						color: 'var(--text-primary)',
-						border: '1px solid var(--border-subtle)',
-					},
+						border: '1px solid var(--border-subtle)'
+					}
 				}}
 			/>
 		</QueryClientProvider>

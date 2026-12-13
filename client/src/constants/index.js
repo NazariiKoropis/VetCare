@@ -8,7 +8,12 @@ export {
 
 export { DAYS_OF_WEEK } from '@constants/schedules.js'
 
-export { PET_GENDER, PET_GENDER_LABELS } from '@constants/pets.js'
+export {
+	GENDER,
+	GENDER_VALUES,
+	PET_GENDER,
+	PET_GENDER_LABELS,
+} from '@constants/pets.js'
 
 export {
 	MAX_IMAGE_SIZE_MB,

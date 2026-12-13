@@ -3,6 +3,15 @@ import { apiClient } from '@api/axios.js'
 import { buildFormData } from '@api/form-data.js'
 import { cleanQueryParams } from '@api/query-params.js'
 
+const extractAttachmentFilename = (filenameOrPath) => {
+	if (typeof filenameOrPath !== 'string') return ''
+
+	const cleanPath = filenameOrPath.trim().split('?')[0].split('#')[0]
+	const segments = cleanPath.split('/').filter(Boolean)
+
+	return segments.at(-1) || ''
+}
+
 const getMedicalRecords = async (params = {}) => {
 	const response = await apiClient.get('/medical-records', {
 		params: cleanQueryParams(params),
@@ -32,7 +41,13 @@ const updateMedicalRecord = async (id, payload = {}, attachments = []) => {
 	return response.data
 }
 
-const downloadMedicalAttachment = async (filename) => {
+const downloadMedicalAttachment = async (filenameOrPath) => {
+	const filename = extractAttachmentFilename(filenameOrPath)
+
+	if (!filename) {
+		throw new Error('Некоректне імʼя файлу медичного вкладення')
+	}
+
 	const response = await apiClient.get(
 		`/medical-records/attachments/${encodeURIComponent(filename)}`,
 		{
@@ -43,6 +58,7 @@ const downloadMedicalAttachment = async (filename) => {
 }
 
 const medicalRecordsApi = {
+	extractAttachmentFilename,
 	getMedicalRecords,
 	getMedicalRecordById,
 	createMedicalRecord,
@@ -51,6 +67,7 @@ const medicalRecordsApi = {
 }
 
 export {
+	extractAttachmentFilename,
 	getMedicalRecords,
 	getMedicalRecordById,
 	createMedicalRecord,

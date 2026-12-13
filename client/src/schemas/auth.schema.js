@@ -11,13 +11,7 @@ import {
 } from '@schemas/common.schema.js'
 
 // Constants, config & utils
-import { PET_GENDER } from '@constants/pets.js'
-
-const USER_GENDER_VALUES = [
-	PET_GENDER.MALE,
-	PET_GENDER.FEMALE,
-	PET_GENDER.OTHER,
-]
+import { GENDER_VALUES } from '@constants/pets.js'
 
 const profileFields = {
 	firstName: z
@@ -41,7 +35,7 @@ const profileFields = {
 	gender: z.preprocess(
 		normalizeEmptyToNull,
 		z
-			.enum(USER_GENDER_VALUES, {
+			.enum(GENDER_VALUES, {
 				message: 'Оберіть коректне значення статі',
 			})
 			.nullable()

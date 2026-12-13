@@ -9,13 +9,7 @@ import {
 } from '@schemas/common.schema.js'
 
 // Constants, config & utils
-import { PET_GENDER } from '@constants/pets.js'
-
-const PET_GENDER_VALUES = [
-	PET_GENDER.MALE,
-	PET_GENDER.FEMALE,
-	PET_GENDER.OTHER,
-]
+import { GENDER_VALUES } from '@constants/pets.js'
 
 const basePetFields = {
 	name: z
@@ -35,7 +29,7 @@ const basePetFields = {
 		label: 'Порода',
 	}),
 
-	gender: z.enum(PET_GENDER_VALUES, {
+	gender: z.enum(GENDER_VALUES, {
 		message: 'Оберіть стать тварини',
 	}),
 

@@ -1,3 +1,4 @@
+// External libraries
 import { create } from 'zustand'
 
 const INITIAL_BOOKING_STATE = {

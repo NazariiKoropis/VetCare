@@ -33,7 +33,7 @@ function Header({
 		<header
 			className={cn(
 				'sticky top-0 z-30 border-b border-border-subtle transition-colors duration-200 motion-reduce:transition-none',
-				isWorkspace ? 'bg-surface' : 'bg-surface/90 backdrop-blur-md',
+				isWorkspace ? 'bg-page' : 'bg-page/90 backdrop-blur-md',
 				className
 			)}
 		>
@@ -59,8 +59,8 @@ function Header({
 											cn(
 												'inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150',
 												isActive
-													? 'bg-primary/10 text-primary'
-													: 'text-muted hover:bg-subtle hover:text-ink'
+													? 'bg-subtle text-primary'
+													: 'text-ink-muted hover:bg-subtle hover:text-ink'
 											)
 										}
 									>
@@ -74,23 +74,34 @@ function Header({
 
 				<div className="flex shrink-0 items-center justify-end gap-2.5 sm:gap-3 md:flex-1">
 					{isWorkspace && (
-						<span className="hidden rounded-full bg-subtle px-3 py-1 text-xs font-medium text-muted sm:inline-flex">
+						<span className="hidden rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink-muted sm:inline-flex">
 							Робоча панель
 						</span>
 					)}
 
 					{children}
 
-					{!isWorkspace && (
-						<Link
-							to={ROUTES.LOGIN}
-							className="inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-subtle"
-						>
-							Увійти
-						</Link>
-					)}
-
 					<ThemeToggle />
+
+					{!isWorkspace && (
+						<div className="flex justify-between gap-2">
+							<Link
+								to={ROUTES.LOGIN}
+								className="inline-flex items-center rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap text-ink transition-colors duration-150
+							border border-subtle bg-surface hover:bg-subtle"
+							>
+								Увійти
+							</Link>
+
+							<Link
+								to={ROUTES.LOGIN}
+								className="inline-flex items-center rounded-xl px-3 py-2 text-sm font-bold text-primary-foreground whitespace-nowrap transition-colors duration-150
+							border border-subtle bg-primary hover:bg-subtle"
+							>
+								Записатися на прийом
+							</Link>
+						</div>
+					)}
 				</div>
 			</div>
 		</header>

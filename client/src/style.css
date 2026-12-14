@@ -141,11 +141,7 @@
 		html.theme-transitioning *::before,
 		html.theme-transitioning *::after {
 			transition-property:
-				color,
-				background-color,
-				border-color,
-				text-decoration-color,
-				fill,
+				color, background-color, border-color, text-decoration-color, fill,
 				stroke !important;
 			transition-duration: 250ms !important;
 			transition-timing-function: ease-out !important;

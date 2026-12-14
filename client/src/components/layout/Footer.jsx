@@ -24,18 +24,26 @@ const CLINIC_INFO = {
 	emailHref: 'mailto:care@vetcare.ua',
 	hoursWeekdays: 'Пн – Сб: 08:30 – 21:00',
 	hoursSunday: 'Нд: 09:00 – 19:00',
-	localeCode: 'UA',
+	localeCode: 'UA'
 }
+
+const FOOTER_LINK_BASE_CLASS =
+	'relative inline-block pb-0.5 transition-colors duration-200 hover:text-primary after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100 focus:outline-none focus-visible:text-primary focus-visible:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none'
+
+const FOOTER_LIST_LINK_CLASS = cn(
+	FOOTER_LINK_BASE_CLASS,
+	'transition-all hover:translate-x-0.5 motion-reduce:hover:translate-x-0'
+)
 
 function Footer({
 	className,
 	to = ROUTES.HOME,
 	variant = FOOTER_VARIANTS.FULL,
 	logoLabel,
-	children,
+	children
 }) {
-	const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-	const userRole = useAuthStore((state) => state.user?.role)
+	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
+	const userRole = useAuthStore(state => state.user?.role)
 
 	const isCompact = variant === FOOTER_VARIANTS.COMPACT
 	const currentYear = new Date().getFullYear()
@@ -48,7 +56,7 @@ function Footer({
 		{ to: ROUTES.CLIENT.BOOKING, label: 'Онлайн-запис' },
 		isAuthenticated && userRole
 			? { to: getDefaultRouteByRole(userRole), label: 'Кабінет' }
-			: { to: ROUTES.LOGIN, label: 'Увійти' },
+			: { to: ROUTES.LOGIN, label: 'Увійти' }
 	]
 
 	if (isCompact) {
@@ -101,11 +109,11 @@ function Footer({
 						<div className="col-span-2">
 							<h3 className="text-sm font-semibold text-ink">Навігація</h3>
 							<ul className="mt-4 flex flex-col gap-2.5 text-sm text-ink-muted">
-								{navigationLinks.map((item) => (
+								{navigationLinks.map(item => (
 									<li key={item.to}>
 										<Link
 											to={item.to}
-											className="transition-colors hover:text-ink focus:outline-none focus-visible:underline"
+											className={FOOTER_LIST_LINK_CLASS}
 										>
 											{item.label}
 										</Link>
@@ -129,7 +137,7 @@ function Footer({
 								<li>
 									<a
 										href={CLINIC_INFO.phoneHref}
-										className="tabular-nums transition-colors hover:text-ink focus:outline-none focus-visible:underline"
+										className={cn(FOOTER_LIST_LINK_CLASS, 'tabular-nums')}
 									>
 										{CLINIC_INFO.phoneDisplay}
 									</a>
@@ -137,7 +145,7 @@ function Footer({
 								<li>
 									<a
 										href={CLINIC_INFO.emailHref}
-										className="transition-colors hover:text-ink focus:outline-none focus-visible:underline"
+										className={FOOTER_LIST_LINK_CLASS}
 									>
 										{CLINIC_INFO.email}
 									</a>
@@ -165,7 +173,7 @@ function Footer({
 					<Link
 						to={to}
 						aria-label={resolvedLogoLabel}
-						className="inline-block text-2xl font-bold tracking-tight text-ink focus:outline-none focus-visible:underline"
+						className="inline-block text-2xl font-bold tracking-tight text-ink transition-colors duration-200 hover:text-primary focus:outline-none focus-visible:underline"
 					>
 						{env.appName}
 					</Link>
@@ -174,7 +182,7 @@ function Footer({
 						{CLINIC_INFO.address} ·{' '}
 						<a
 							href={CLINIC_INFO.phoneHref}
-							className="tabular-nums transition-colors hover:text-ink focus:outline-none focus-visible:underline"
+							className={cn(FOOTER_LINK_BASE_CLASS, 'tabular-nums')}
 						>
 							{CLINIC_INFO.phoneDisplay}
 						</a>

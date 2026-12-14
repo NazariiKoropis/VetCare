@@ -84,19 +84,17 @@ function Header({
 					<ThemeToggle />
 
 					{!isWorkspace && (
-						<div className="flex justify-between gap-2">
+						<div className="flex items-center gap-2">
 							<Link
 								to={ROUTES.LOGIN}
-								className="inline-flex items-center rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap text-ink transition-colors duration-150
-							border border-subtle bg-surface hover:bg-subtle"
+								className="inline-flex h-10 items-center rounded-xl border border-border-subtle bg-surface px-4 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
 							>
 								Увійти
 							</Link>
 
 							<Link
-								to={ROUTES.LOGIN}
-								className="inline-flex items-center rounded-xl px-3 py-2 text-sm font-bold text-primary-foreground whitespace-nowrap transition-colors duration-150
-							border border-subtle bg-primary hover:bg-subtle"
+								to={ROUTES.VETS}
+								className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-xs transition-colors duration-150 hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
 							>
 								Записатися на прийом
 							</Link>

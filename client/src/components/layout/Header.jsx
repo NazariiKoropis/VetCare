@@ -1,7 +1,7 @@
 // External libraries
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { ChevronRight, Menu, X } from 'lucide-react'
 
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
@@ -127,12 +127,6 @@ function Header({
 				)}
 
 				<div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3 md:flex-1">
-					{isWorkspace && (
-						<span className="hidden rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink-muted sm:inline-flex">
-							Робоча панель
-						</span>
-					)}
-
 					{children}
 
 					<ThemeToggle />
@@ -184,33 +178,62 @@ function Header({
 				</div>
 			</div>
 
-			{isMobileMenuOpen && (
-				<nav
+			{!isWorkspace && (
+				<div
 					id={mobileMenuId}
-					aria-label="Мобільна навігація"
-					className="border-t border-border-subtle bg-page/95 px-4 py-3 backdrop-blur-md md:hidden"
+					aria-hidden={!isMobileMenuOpen}
+					className={cn(
+						'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none md:hidden',
+						isMobileMenuOpen
+							? 'grid-rows-[1fr] opacity-100'
+							: 'pointer-events-none grid-rows-[0fr] opacity-0'
+					)}
 				>
-					<ul className="flex flex-col gap-1">
-						{PUBLIC_NAVIGATION.map(item => (
-							<li key={item.to}>
-								<NavLink
-									to={item.to}
-									onClick={handleCloseMobileMenu}
-									className={({ isActive }) =>
-										cn(
-											'flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-											isActive
-												? 'bg-subtle text-primary'
-												: 'text-ink-muted hover:bg-subtle hover:text-ink'
-										)
-									}
-								>
-									{item.label}
-								</NavLink>
-							</li>
-						))}
-					</ul>
-				</nav>
+					<div className="overflow-hidden">
+						<nav
+							aria-label="Мобільна навігація"
+							className={cn(
+								'border-t border-border-subtle bg-page/95 px-4 py-3 backdrop-blur-md transition-transform duration-200 ease-out motion-reduce:transition-none',
+								isMobileMenuOpen ? 'translate-y-0' : '-translate-y-2'
+							)}
+						>
+							<ul className="flex flex-col gap-1">
+								{PUBLIC_NAVIGATION.map(item => (
+									<li key={item.to}>
+										<NavLink
+											to={item.to}
+											tabIndex={isMobileMenuOpen ? 0 : -1}
+											onClick={handleCloseMobileMenu}
+											className={({ isActive }) =>
+												cn(
+													'group flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+													isActive
+														? 'bg-subtle text-primary'
+														: 'text-ink-muted hover:bg-subtle hover:text-ink'
+												)
+											}
+										>
+											{({ isActive }) => (
+												<>
+													<span>{item.label}</span>
+													<ChevronRight
+														aria-hidden="true"
+														className={cn(
+															'h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none',
+															isActive
+																? 'text-primary'
+																: 'text-ink-faint group-hover:text-ink'
+														)}
+													/>
+												</>
+											)}
+										</NavLink>
+									</li>
+								))}
+							</ul>
+						</nav>
+					</div>
+				</div>
 			)}
 		</header>
 	)

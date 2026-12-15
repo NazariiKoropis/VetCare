@@ -30,6 +30,11 @@ export { ROUTES } from '@constants/routes.js'
 export { HEADER_VARIANTS, FOOTER_VARIANTS } from '@constants/layout.js'
 
 export {
+	SIDEBAR_NAVIGATION_BY_ROLE,
+	getSidebarNavigationByRole,
+} from '@constants/navigation.js'
+
+export {
 	STORAGE_KEYS,
 	DEFAULT_THEME,
 	AVAILABLE_THEMES,

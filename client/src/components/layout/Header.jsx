@@ -1,6 +1,6 @@
 // External libraries
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { ChevronRight, Menu, X } from 'lucide-react'
 
 // State & schemas
@@ -15,6 +15,7 @@ import { getDefaultRouteByRole } from '@utils/navigation.js'
 // Components
 import Logo from '@shared/Logo.jsx'
 import ThemeToggle from '@shared/ThemeToggle.jsx'
+import Button from '@ui/Button.jsx'
 
 const PUBLIC_NAVIGATION = [
 	{ to: ROUTES.SERVICES, label: 'Послуги' },
@@ -134,19 +135,22 @@ function Header({
 					{!isWorkspace && (
 						<>
 							<div className="flex items-center gap-2">
-								<Link
+								<Button
+									type="link"
 									to={accountTarget}
-									className="inline-flex h-10 items-center rounded-xl border border-border-subtle bg-surface px-3.5 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-4"
+									variant="outline"
+									className="border-border-subtle px-3.5 font-semibold whitespace-nowrap sm:px-4"
 								>
 									{accountLabel}
-								</Link>
+								</Button>
 
-								<Link
+								<Button
+									type="link"
 									to={ROUTES.VETS}
-									className="hidden h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-xs transition-colors duration-150 hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 md:inline-flex"
+									className="hidden font-semibold whitespace-nowrap md:inline-flex"
 								>
 									Записатися на прийом
-								</Link>
+								</Button>
 							</div>
 
 							<button

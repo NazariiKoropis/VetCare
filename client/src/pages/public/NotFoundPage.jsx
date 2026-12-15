@@ -56,7 +56,10 @@ function NotFoundPage() {
 				<div className="mt-8 flex flex-wrap items-center justify-center gap-3">
 					{hasWorkspace ? (
 						<>
-							<Button onClick={() => navigate(workspaceRoute)}>
+							<Button
+								type="link"
+								to={workspaceRoute}
+							>
 								<LayoutDashboard
 									aria-hidden="true"
 									className="h-4 w-4"
@@ -65,8 +68,9 @@ function NotFoundPage() {
 							</Button>
 
 							<Button
+								type="link"
+								to={ROUTES.HOME}
 								variant="outline"
-								onClick={() => navigate(ROUTES.HOME)}
 							>
 								<Home
 									aria-hidden="true"
@@ -77,7 +81,10 @@ function NotFoundPage() {
 						</>
 					) : (
 						<>
-							<Button onClick={() => navigate(ROUTES.HOME)}>
+							<Button
+								type="link"
+								to={ROUTES.HOME}
+							>
 								<Home
 									aria-hidden="true"
 									className="h-4 w-4"

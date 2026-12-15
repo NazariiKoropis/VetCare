@@ -11,6 +11,7 @@ import PublicLayout from '@layout/PublicLayout.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
+import Home from '@pages/public/home/Home'
 
 function RoutePlaceholder({ title, subtitle }) {
 	return (
@@ -35,12 +36,7 @@ function AppRouter() {
 				<Route element={<PublicLayout />}>
 					<Route
 						path={ROUTES.HOME}
-						element={
-							<RoutePlaceholder
-								title="VetCare"
-								subtitle="Головна сторінка ветеринарної клініки"
-							/>
-						}
+						element={<Home />}
 					/>
 					<Route
 						path={ROUTES.SERVICES}

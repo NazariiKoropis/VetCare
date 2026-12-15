@@ -1,4 +1,5 @@
 // External libraries
+import { Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 
 // Constants, config & utils
@@ -29,13 +30,18 @@ const SPINNER_ICON_SIZES = {
 	lg: 'h-5 w-5',
 }
 
+const NATIVE_BUTTON_TYPES = new Set(['button', 'submit', 'reset'])
+
 function Button({
 	type = 'button',
+	to,
 	variant = 'primary',
 	size = 'md',
 	loading = false,
 	disabled = false,
 	fullWidth = false,
+	onClick,
+	tabIndex,
 	className,
 	children,
 	ref,
@@ -43,21 +49,17 @@ function Button({
 }) {
 	const isDisabled = disabled || loading
 
-	return (
-		<button
-			ref={ref}
-			type={type}
-			disabled={isDisabled}
-			aria-busy={loading || undefined}
-			className={cn(
-				'inline-flex cursor-pointer items-center justify-center font-medium select-none transition duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-55',
-				BUTTON_VARIANTS[variant] || BUTTON_VARIANTS.primary,
-				BUTTON_SIZES[size] || BUTTON_SIZES.md,
-				fullWidth && 'w-full',
-				className
-			)}
-			{...props}
-		>
+	const sharedClassName = cn(
+		'inline-flex cursor-pointer items-center justify-center font-medium select-none transition duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-55',
+		BUTTON_VARIANTS[variant] || BUTTON_VARIANTS.primary,
+		BUTTON_SIZES[size] || BUTTON_SIZES.md,
+		fullWidth && 'w-full',
+		isDisabled && 'pointer-events-none opacity-55',
+		className
+	)
+
+	const content = (
+		<>
 			{loading ? (
 				<Loader2
 					aria-hidden="true"
@@ -68,6 +70,49 @@ function Button({
 				/>
 			) : null}
 			{children}
+		</>
+	)
+
+	if (type === 'link') {
+		const handleLinkClick = (event) => {
+			if (isDisabled) {
+				event.preventDefault()
+				return
+			}
+
+			onClick?.(event)
+		}
+
+		return (
+			<Link
+				ref={ref}
+				to={to ?? '#'}
+				aria-disabled={isDisabled || undefined}
+				aria-busy={loading || undefined}
+				tabIndex={isDisabled ? -1 : tabIndex}
+				onClick={handleLinkClick}
+				className={sharedClassName}
+				{...props}
+			>
+				{content}
+			</Link>
+		)
+	}
+
+	const resolvedType = NATIVE_BUTTON_TYPES.has(type) ? type : 'button'
+
+	return (
+		<button
+			ref={ref}
+			type={resolvedType}
+			disabled={isDisabled}
+			aria-busy={loading || undefined}
+			tabIndex={tabIndex}
+			onClick={onClick}
+			className={sharedClassName}
+			{...props}
+		>
+			{content}
 		</button>
 	)
 }

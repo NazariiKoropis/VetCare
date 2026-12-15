@@ -1,15 +1,15 @@
 // External libraries
 import { CalendarCheck } from 'lucide-react'
 
-// Assets
-import heroTitle from '@assets/heroTitle.jpg'
-
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 
 // Components
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
+
+// Local modules & styles
+import heroTitle from '@assets/heroTitle.jpg'
 
 const HERO_METRICS = [
 	{
@@ -46,7 +46,7 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 					<div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
 						<Button
 							type="link"
-							to={ROUTES.CLIENT.BOOKING}
+							to={ROUTES.VETS}
 							size="lg"
 							className="w-full text-sm font-semibold sm:w-auto"
 						>

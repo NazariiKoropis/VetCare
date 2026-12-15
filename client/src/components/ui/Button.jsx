@@ -40,6 +40,8 @@ function Button({
 	loading = false,
 	disabled = false,
 	fullWidth = false,
+	leftIcon = null,
+	rightIcon = null,
 	onClick,
 	tabIndex,
 	className,
@@ -58,18 +60,37 @@ function Button({
 		className
 	)
 
+	const leadingSlot = loading ? (
+		<Loader2
+			aria-hidden="true"
+			className={cn(
+				'shrink-0 animate-spin text-current',
+				SPINNER_ICON_SIZES[size] || SPINNER_ICON_SIZES.md
+			)}
+		/>
+	) : leftIcon ? (
+		<span
+			aria-hidden="true"
+			className="inline-flex shrink-0 items-center"
+		>
+			{leftIcon}
+		</span>
+	) : null
+
+	const trailingSlot = rightIcon ? (
+		<span
+			aria-hidden="true"
+			className="inline-flex shrink-0 items-center"
+		>
+			{rightIcon}
+		</span>
+	) : null
+
 	const content = (
 		<>
-			{loading ? (
-				<Loader2
-					aria-hidden="true"
-					className={cn(
-						'shrink-0 animate-spin text-current',
-						SPINNER_ICON_SIZES[size] || SPINNER_ICON_SIZES.md
-					)}
-				/>
-			) : null}
+			{leadingSlot}
 			{children}
+			{trailingSlot}
 		</>
 	)
 

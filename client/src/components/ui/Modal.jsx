@@ -1,10 +1,11 @@
 // External libraries
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 // Constants, config & utils
 import { cn } from '@utils/cn.js'
+import { registerOverlay } from '@utils/overlay-stack.js'
 
 const MODAL_SIZES = {
 	sm: 'max-w-md',
@@ -30,26 +31,24 @@ function Modal({
 	const baseId = useId()
 	const titleId = `${baseId}-title`
 	const descriptionId = `${baseId}-description`
+	const onEscapeRef = useRef(null)
+
+	useEffect(() => {
+		onEscapeRef.current = () => {
+			if (closeOnEscape && typeof onClose === 'function') {
+				onClose()
+			}
+		}
+	}, [closeOnEscape, onClose])
 
 	useEffect(() => {
 		if (!isVisible) return undefined
 
-		const previousOverflow = document.body.style.overflow
-		document.body.style.overflow = 'hidden'
-
-		const handleKeyDown = (event) => {
-			if (event.key === 'Escape' && closeOnEscape && typeof onClose === 'function') {
-				onClose()
-			}
-		}
-
-		document.addEventListener('keydown', handleKeyDown)
-
-		return () => {
-			document.body.style.overflow = previousOverflow
-			document.removeEventListener('keydown', handleKeyDown)
-		}
-	}, [closeOnEscape, isVisible, onClose])
+		return registerOverlay({
+			id: baseId,
+			onEscape: () => onEscapeRef.current?.(),
+		})
+	}, [baseId, isVisible])
 
 	if (!isVisible || typeof document === 'undefined') {
 		return null

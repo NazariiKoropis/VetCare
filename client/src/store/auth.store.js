@@ -28,31 +28,40 @@ const useAuthStore = create((set, get) => ({
 
 	setSession: ({ user, accessToken }) => {
 		const previousUserId = get().user?.id
-		const nextUserId = user !== undefined ? user?.id : previousUserId
+		const wasAuthenticated = get().isAuthenticated
+		const nextUser = user !== undefined ? user : get().user
+		const nextToken =
+			accessToken !== undefined ? accessToken : get().accessToken
+		const nextUserId = nextUser?.id
+		const willBeAuthenticated = Boolean(nextUser && nextToken)
 
-		if (previousUserId && nextUserId && previousUserId !== nextUserId) {
+		if (
+			(previousUserId && nextUserId && previousUserId !== nextUserId) ||
+			(wasAuthenticated && !willBeAuthenticated)
+		) {
 			resetClientUserCaches()
 		}
 
-		set((state) => {
-			const newUser = user !== undefined ? user : state.user
-			const newToken =
-				accessToken !== undefined ? accessToken : state.accessToken
-
-			return {
-				user: newUser,
-				accessToken: newToken,
-				isAuthenticated: Boolean(newUser && newToken),
-				isInitialized: true,
-			}
+		set({
+			user: nextUser,
+			accessToken: nextToken,
+			isAuthenticated: willBeAuthenticated,
+			isInitialized: true,
 		})
 	},
 
 	setAccessToken: (accessToken) => {
-		set((state) => ({
+		const wasAuthenticated = get().isAuthenticated
+		const willBeAuthenticated = Boolean(get().user && accessToken)
+
+		if (wasAuthenticated && !willBeAuthenticated) {
+			resetClientUserCaches()
+		}
+
+		set({
 			accessToken,
-			isAuthenticated: Boolean(state.user && accessToken),
-		}))
+			isAuthenticated: willBeAuthenticated,
+		})
 	},
 
 	updateUser: (newData) => {
@@ -96,7 +105,6 @@ const useAuthStore = create((set, get) => ({
 			// Ignore network/401 errors on logout and clear local session anyway
 		} finally {
 			get().clearSession()
-			resetClientUserCaches()
 		}
 	},
 }))

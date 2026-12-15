@@ -5,11 +5,10 @@ import { Toaster } from 'react-hot-toast'
 
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
-import { useBookingStore } from '@store/booking.store.js'
 import { applyThemeToDom, useThemeStore } from '@store/theme.store.js'
 
 // Constants, config & utils
-import { clearQueryCache, queryClient } from '@config/query-client.js'
+import { queryClient } from '@config/query-client.js'
 
 // Components
 import Spinner from '@ui/Spinner.jsx'
@@ -24,17 +23,6 @@ function AppProviders({ children }) {
 	useEffect(() => {
 		applyThemeToDom(theme)
 	}, [theme])
-
-	useEffect(() => {
-		const unsubscribe = useAuthStore.subscribe((state, prevState) => {
-			if (prevState.isAuthenticated && !state.isAuthenticated) {
-				clearQueryCache()
-				useBookingStore.getState().resetBooking()
-			}
-		})
-
-		return unsubscribe
-	}, [])
 
 	useEffect(() => {
 		if (isInitialized) return

@@ -4,7 +4,6 @@ import { z } from 'zod'
 // State & schemas
 import {
 	optionalTextField,
-	optionalUuidField,
 	preprocessRequiredNumber,
 	uuidField,
 } from '@schemas/common.schema.js'
@@ -35,17 +34,11 @@ const baseReviewFields = {
 	}),
 }
 
-const createReviewSchema = z
-	.object({
-		vetId: optionalUuidField('Ветеринар'),
-		appointmentId: optionalUuidField('Прийом'),
-		...baseReviewFields,
-		serviceIds: serviceIdsField.optional().default([]),
-	})
-	.refine((data) => Boolean(data.vetId || data.appointmentId), {
-		message: 'Необхідно вказати ветеринара або завершений прийом',
-		path: ['vetId'],
-	})
+const createReviewSchema = z.object({
+	vetId: uuidField('Ветеринар'),
+	...baseReviewFields,
+	serviceIds: serviceIdsField.optional().default([]),
+})
 
 const updateReviewSchema = z
 	.object({

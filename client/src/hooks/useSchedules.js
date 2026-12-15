@@ -24,7 +24,7 @@ const SCHEDULES_STALE_TIME = QUERY_STALE_TIME.REALTIME
 const invalidateScheduleDependencies = (queryClient) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all }),
-		queryClient.invalidateQueries({ queryKey: ['appointments', 'slots'] }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.slots() }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
 	])
 

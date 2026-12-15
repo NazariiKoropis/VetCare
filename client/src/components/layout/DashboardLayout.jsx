@@ -107,14 +107,9 @@ function DashboardLayout({ className, children }) {
 					onClick={handleLogout}
 					loading={logoutMutation.isPending}
 					disabled={logoutMutation.isPending}
+					leftIcon={<LogOut className="h-4 w-4" />}
 					aria-label="Вийти з акаунта"
 				>
-					{!logoutMutation.isPending ? (
-						<LogOut
-							aria-hidden="true"
-							className="h-4 w-4 shrink-0"
-						/>
-					) : null}
 					<span className="hidden sm:inline">Вийти</span>
 				</Button>
 			</Header>

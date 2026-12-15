@@ -1,6 +1,8 @@
 // Constants, config & utils
 import { env } from '@config/env.js'
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?Z)?$/
+
 const formatPrice = (value, currency = '₴') => {
 	const numeric = Number(value)
 
@@ -15,7 +17,6 @@ const formatPrice = (value, currency = '₴') => {
 }
 
 const formatDuration = (minutes) => {
-
 	const numeric = Number(minutes)
 
 	if (!Number.isFinite(numeric) || numeric <= 0) return '-'
@@ -24,21 +25,40 @@ const formatDuration = (minutes) => {
 }
 
 const formatDate = (dateInput, options = {}) => {
-
 	if (!dateInput) return '—'
 
 	const date = dateInput instanceof Date ? dateInput : new Date(dateInput)
 
-	if (Number.isNaN(date.getTime())) return '-'
+	if (Number.isNaN(date.getTime())) return '—'
+
+	const isDateOnlyString =
+		typeof dateInput === 'string' && DATE_ONLY_PATTERN.test(dateInput.trim())
+	const hasTimeOptions =
+		options.hour !== undefined ||
+		options.minute !== undefined ||
+		options.second !== undefined ||
+		options.timeStyle !== undefined
+
+	const resolvedTimeZone =
+		options.timeZone ??
+		(isDateOnlyString && !hasTimeOptions ? 'UTC' : env.clinicTimezone)
 
 	return new Intl.DateTimeFormat('uk-UA', {
-		timeZone: env.clinicTimezone,
 		day: '2-digit',
 		month: '2-digit',
 		year: 'numeric',
 		...options,
+		timeZone: resolvedTimeZone,
 	}).format(date)
-
 }
 
-export { formatPrice, formatDuration, formatDate }
+const formatDateTime = (dateInput, options = {}) => {
+	return formatDate(dateInput, {
+		hour: '2-digit',
+		minute: '2-digit',
+		...options,
+		timeZone: options.timeZone ?? env.clinicTimezone,
+	})
+}
+
+export { formatPrice, formatDuration, formatDate, formatDateTime }

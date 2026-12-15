@@ -19,7 +19,7 @@ import { queryKeys } from '@hooks/query-keys.js'
 import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
-import { clearQueryCache, QUERY_STALE_TIME } from '@config/query-client.js'
+import { QUERY_STALE_TIME } from '@config/query-client.js'
 
 const AUTH_STALE_TIME = QUERY_STALE_TIME.DOMAIN
 
@@ -88,14 +88,12 @@ const useRegister = (options = {}) => {
 }
 
 const useLogout = (options = {}) => {
-	const queryClient = useQueryClient()
 	const { onSettled, ...restOptions } = options
 
 	return useMutation({
 		mutationFn: logout,
 		onSettled: async (response, error, variables, context) => {
 			useAuthStore.getState().clearSession()
-			clearQueryCache(queryClient)
 			await onSettled?.(response, error, variables, context)
 		},
 		...restOptions,
@@ -103,14 +101,12 @@ const useLogout = (options = {}) => {
 }
 
 const useLogoutAll = (options = {}) => {
-	const queryClient = useQueryClient()
 	const { onSettled, ...restOptions } = options
 
 	return useMutation({
 		mutationFn: logoutAll,
 		onSettled: async (response, error, variables, context) => {
 			useAuthStore.getState().clearSession()
-			clearQueryCache(queryClient)
 			await onSettled?.(response, error, variables, context)
 		},
 		...restOptions,

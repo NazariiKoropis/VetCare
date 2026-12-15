@@ -8,10 +8,10 @@ import { ROUTES } from '@constants/routes.js'
 // Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
+import Home from '@pages/public/home/Home.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
-import Home from '@pages/public/home/Home'
 
 function RoutePlaceholder({ title, subtitle }) {
 	return (
@@ -70,7 +70,7 @@ function AppRouter() {
 						element={
 							<RoutePlaceholder
 								title="Про нас"
-								subtitle="Детальна інформацію про клініку"
+								subtitle="Детальна інформація про клініку"
 							/>
 						}
 					/>

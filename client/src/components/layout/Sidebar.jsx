@@ -1,5 +1,5 @@
 // External libraries
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 
@@ -8,6 +8,7 @@ import { getSidebarNavigationByRole } from '@constants/navigation.js'
 import { ROLE_LABELS } from '@constants/roles.js'
 import { cn } from '@utils/cn.js'
 import { getDefaultRouteByRole } from '@utils/navigation.js'
+import { registerOverlay } from '@utils/overlay-stack.js'
 
 // Components
 import Logo from '@shared/Logo.jsx'
@@ -63,10 +64,20 @@ function SidebarNavList({ items, roleLabel, onNavigate }) {
 function Sidebar({ role, isOpen = false, onClose, className }) {
 	const { pathname } = useLocation()
 	const prevPathnameRef = useRef(pathname)
+	const drawerOverlayId = useId()
+	const onEscapeRef = useRef(null)
 
 	const items = getSidebarNavigationByRole(role)
 	const roleLabel = ROLE_LABELS[role] || ''
 	const homeRoute = getDefaultRouteByRole(role)
+
+	useEffect(() => {
+		onEscapeRef.current = () => {
+			if (typeof onClose === 'function') {
+				onClose()
+			}
+		}
+	}, [onClose])
 
 	useEffect(() => {
 		if (prevPathnameRef.current !== pathname) {
@@ -79,24 +90,13 @@ function Sidebar({ role, isOpen = false, onClose, className }) {
 	}, [isOpen, onClose, pathname])
 
 	useEffect(() => {
-		if (!isOpen || typeof document === 'undefined') return undefined
+		if (!isOpen) return undefined
 
-		const previousOverflow = document.body.style.overflow
-		document.body.style.overflow = 'hidden'
-
-		const handleKeyDown = (event) => {
-			if (event.key === 'Escape' && typeof onClose === 'function') {
-				onClose()
-			}
-		}
-
-		document.addEventListener('keydown', handleKeyDown)
-
-		return () => {
-			document.body.style.overflow = previousOverflow
-			document.removeEventListener('keydown', handleKeyDown)
-		}
-	}, [isOpen, onClose])
+		return registerOverlay({
+			id: drawerOverlayId,
+			onEscape: () => onEscapeRef.current?.(),
+		})
+	}, [drawerOverlayId, isOpen])
 
 	if (items.length === 0) {
 		return null

@@ -19,7 +19,7 @@ function PublicLayout({ className, children }) {
 		<div className="flex min-h-screen flex-col bg-page text-ink">
 			<Header variant={HEADER_VARIANTS.PUBLIC} />
 
-			<main className={cn('flex-1 pb-20 md:pb-0', className)}>
+			<main className={cn('flex-1', className)}>
 				<ErrorBoundary
 					FallbackComponent={ErrorFallback}
 					resetKeys={[pathname]}

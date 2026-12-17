@@ -1,15 +1,6 @@
 // External libraries
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-	ArrowRight,
-	Loader2,
-	RefreshCw,
-	RotateCcw,
-	Search,
-	Stethoscope,
-	X,
-} from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
@@ -22,18 +13,11 @@ import { useBookingStore } from '@store/booking.store.js'
 
 // Constants, config & utils
 import { ROLES } from '@constants/roles.js'
-import { ROUTES } from '@constants/routes.js'
-import { cn } from '@utils/cn.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
-import ServiceCard from '@components/services/ServiceCard.jsx'
-import Button from '@ui/Button.jsx'
-import Card from '@ui/Card.jsx'
-import EmptyState from '@ui/EmptyState.jsx'
-import Input from '@ui/Input.jsx'
-import Pagination from '@ui/Pagination.jsx'
-import Select from '@ui/Select.jsx'
+import ServicesCatalogGrid from '@pages/public/services/sections/ServicesCatalogGrid.jsx'
+import ServicesFilters from '@pages/public/services/sections/ServicesFilters.jsx'
+import ServicesResultsBar from '@pages/public/services/sections/ServicesResultsBar.jsx'
 
 const SERVICES_PAGE_LIMIT = 12
 const DEFAULT_SORT_BY = 'title'
@@ -52,16 +36,8 @@ const SORT_OPTIONS = [
 
 const VALID_SORT_VALUES = new Set(SORT_OPTIONS.map((option) => option.value))
 
-const PAGE_LIMIT_OPTIONS = [
-	{ value: '8', label: '8 на сторінці' },
-	{ value: '12', label: '12 на сторінці' },
-	{ value: '24', label: '24 на сторінці' },
-	{ value: '48', label: '48 на сторінці' },
-]
-
-const VALID_PAGE_LIMITS = new Set([8, 12, 24, 48])
-
-const SKELETON_ITEMS = Array.from({ length: 8 }, (_, idx) => `svc-skel-${idx}`)
+const PAGE_LIMIT_OPTIONS = [8, 12, 24, 48]
+const VALID_PAGE_LIMITS = new Set(PAGE_LIMIT_OPTIONS)
 
 const parsePriceInput = (rawValue) => {
 	if (rawValue === null || rawValue === undefined) {
@@ -97,36 +73,6 @@ const getPriceRangeError = (minParsed, maxParsed) => {
 	return ''
 }
 
-function ServicesGridSkeleton() {
-	return (
-		<div
-			aria-busy="true"
-			aria-label="Завантаження каталогу послуг"
-			className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
-		>
-			{SKELETON_ITEMS.map((itemKey) => (
-				<Card
-					key={itemKey}
-					className="flex h-full flex-col animate-pulse"
-				>
-					<div className="h-6 w-24 rounded-full bg-subtle" />
-					<div className="mt-4 h-6 w-4/5 rounded-lg bg-subtle" />
-					<div className="mt-3 flex-1 space-y-2">
-						<div className="h-4 w-full rounded bg-subtle" />
-						<div className="h-4 w-5/6 rounded bg-subtle" />
-						<div className="h-4 w-2/3 rounded bg-subtle" />
-					</div>
-					<div className="mt-6 flex items-center justify-between border-t border-border-subtle pt-4">
-						<div className="h-4 w-12 rounded bg-subtle" />
-						<div className="h-6 w-20 rounded bg-subtle" />
-					</div>
-					<div className="mt-4 h-8 w-full rounded-lg bg-subtle" />
-				</Card>
-			))}
-		</div>
-	)
-}
-
 function ServicesPage() {
 	const [searchParams, setSearchParams] = useSearchParams()
 	const userRole = useAuthStore((state) => state.user?.role)
@@ -144,9 +90,7 @@ function ServicesPage() {
 		: `${DEFAULT_SORT_BY}:${DEFAULT_SORT_ORDER}`
 	const [sortBy, sortOrder] = sortKey.split(':')
 	const rawLimit = Number(searchParams.get('limit'))
-	const limit = VALID_PAGE_LIMITS.has(rawLimit)
-		? rawLimit
-		: SERVICES_PAGE_LIMIT
+	const limit = VALID_PAGE_LIMITS.has(rawLimit) ? rawLimit : SERVICES_PAGE_LIMIT
 	const page = Math.max(1, Number(searchParams.get('page')) || 1)
 
 	const [searchInput, setSearchInput] = useState(urlSearch)
@@ -319,11 +263,13 @@ function ServicesPage() {
 		})
 	}
 
-	const handleLimitChange = (event) => {
-		const nextLimit = Number(event.target.value)
+	const handleLimitChange = (nextLimit) => {
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
-			if (nextLimit === SERVICES_PAGE_LIMIT) {
+			if (
+				!VALID_PAGE_LIMITS.has(nextLimit) ||
+				nextLimit === SERVICES_PAGE_LIMIT
+			) {
 				next.delete('limit')
 			} else {
 				next.set('limit', String(nextLimit))
@@ -341,8 +287,11 @@ function ServicesPage() {
 	}
 
 	const handleBookService = (service) => {
-		useBookingStore.getState().prefillBooking({ service })
+		useBookingStore.getState().setService(service)
 	}
+
+	const showResultsBar =
+		!isPending && !isError && !hasPriceError && services.length > 0
 
 	return (
 		<section className="bg-page">
@@ -357,288 +306,52 @@ function ServicesPage() {
 					</p>
 				</div>
 
-				<Card
-					padding="md"
-					className="mt-8 space-y-4"
-				>
-					<div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-						<div className="relative md:col-span-5">
-							<Search
-								aria-hidden="true"
-								className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
-							/>
-							<Input
-								value={searchInput}
-								onChange={(event) => setSearchInput(event.target.value)}
-								placeholder="Пошук за назвою або описом..."
-								aria-label="Пошук послуги"
-								className="pl-10 pr-9"
-							/>
-							{searchInput ? (
-								<button
-									type="button"
-									onClick={() => setSearchInput('')}
-									aria-label="Очистити пошук"
-									className="absolute top-1/2 right-2.5 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
-								>
-									<X
-										aria-hidden="true"
-										className="h-3.5 w-3.5"
-									/>
-								</button>
-							) : null}
-						</div>
+				<ServicesFilters
+					searchInput={searchInput}
+					onSearchChange={setSearchInput}
+					minPriceInput={minPriceInput}
+					onMinPriceChange={setMinPriceInput}
+					maxPriceInput={maxPriceInput}
+					onMaxPriceChange={setMaxPriceInput}
+					liveMinInvalid={liveMinParsed.isInvalid}
+					liveMaxInvalid={liveMaxParsed.isInvalid}
+					livePriceError={livePriceError}
+					sortKey={sortKey}
+					sortOptions={SORT_OPTIONS}
+					onSortChange={handleSortChange}
+					categories={categories}
+					categoryId={categoryId}
+					onSelectCategory={handleSelectCategory}
+					hasAnyActiveFilter={hasAnyActiveFilter}
+					onResetFilters={handleResetFilters}
+				/>
 
-						<div className="md:col-span-4">
-							<div className="grid grid-cols-2 gap-2">
-								<Input
-									type="number"
-									min="0"
-									step="50"
-									inputMode="decimal"
-									value={minPriceInput}
-									onChange={(event) => setMinPriceInput(event.target.value)}
-									placeholder="Ціна від, грн"
-									aria-label="Мінімальна ціна, грн"
-									aria-invalid={Boolean(
-										liveMinParsed.isInvalid || livePriceError
-									)}
-									className={cn(
-										(liveMinParsed.isInvalid || livePriceError) &&
-											'border-danger focus:border-danger focus:ring-danger/20'
-									)}
-								/>
-								<Input
-									type="number"
-									min="0"
-									step="50"
-									inputMode="decimal"
-									value={maxPriceInput}
-									onChange={(event) => setMaxPriceInput(event.target.value)}
-									placeholder="Ціна до, грн"
-									aria-label="Максимальна ціна, грн"
-									aria-invalid={Boolean(
-										liveMaxParsed.isInvalid || livePriceError
-									)}
-									className={cn(
-										(liveMaxParsed.isInvalid || livePriceError) &&
-											'border-danger focus:border-danger focus:ring-danger/20'
-									)}
-								/>
-							</div>
-
-							{livePriceError ? (
-								<p
-									role="alert"
-									className="mt-1.5 text-xs font-medium text-danger"
-								>
-									{livePriceError}
-								</p>
-							) : null}
-						</div>
-
-						<div className="md:col-span-3">
-							<Select
-								aria-label="Сортування послуг"
-								value={sortKey}
-								onChange={handleSortChange}
-								options={SORT_OPTIONS}
-							/>
-						</div>
-					</div>
-
-					<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3.5">
-						<div
-							role="group"
-							aria-label="Фільтр за категорією"
-							className="flex flex-wrap items-center gap-2"
-						>
-							<button
-								type="button"
-								aria-pressed={!categoryId}
-								onClick={() => handleSelectCategory('')}
-								className={cn(
-									'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-									!categoryId
-										? 'border-primary bg-primary text-primary-foreground'
-										: 'border-border-subtle bg-subtle text-ink-muted hover:border-border-strong hover:text-ink'
-								)}
-							>
-								Усі категорії
-							</button>
-
-							{categories.map((category) => {
-								const isSelected = categoryId === category.id
-
-								return (
-									<button
-										key={category.id}
-										type="button"
-										aria-pressed={isSelected}
-										onClick={() => handleSelectCategory(category.id)}
-										className={cn(
-											'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-											isSelected
-												? 'border-primary bg-primary text-primary-foreground'
-												: 'border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink'
-										)}
-									>
-										{category.color ? (
-											<span
-												aria-hidden="true"
-												className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 dark:border-white/25"
-												style={{ backgroundColor: category.color }}
-											/>
-										) : null}
-										<span>{category.name}</span>
-									</button>
-								)
-							})}
-						</div>
-
-						{hasAnyActiveFilter ? (
-							<Button
-								variant="ghost"
-								size="sm"
-								leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-								onClick={handleResetFilters}
-							>
-								Скинути фільтри
-							</Button>
-						) : null}
-					</div>
-				</Card>
-
-				{!isPending && !isError && !hasPriceError && services.length > 0 ? (
-					<div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted tabular-nums sm:text-sm">
-						<div className="flex flex-wrap items-center gap-3">
-							<span>
-								Знайдено послуг:{' '}
-								<strong className="text-ink">{pagination.total}</strong>
-								{pagination.totalPages > 1
-									? ` · Сторінка ${pagination.page} з ${pagination.totalPages}`
-									: ''}
-							</span>
-
-							{isFetching ? (
-								<span className="inline-flex items-center gap-1.5 text-primary">
-									<Loader2
-										aria-hidden="true"
-										className="h-3.5 w-3.5 animate-spin"
-									/>
-									<span>Оновлення...</span>
-								</span>
-							) : null}
-						</div>
-
-						<Select
-							aria-label="Кількість послуг на сторінці"
-							value={String(limit)}
-							onChange={handleLimitChange}
-							options={PAGE_LIMIT_OPTIONS}
-							className="h-9 text-xs"
-							containerClassName="w-40"
-						/>
-					</div>
+				{showResultsBar ? (
+					<ServicesResultsBar
+						pagination={pagination}
+						isFetching={isFetching}
+						limit={limit}
+						pageLimitOptions={PAGE_LIMIT_OPTIONS}
+						onLimitChange={handleLimitChange}
+					/>
 				) : null}
 
-				<div className="mt-6">
-					{hasPriceError ? (
-						<EmptyState
-							icon={Stethoscope}
-							title="Перевірте діапазон цін"
-							description={livePriceError || urlPriceError}
-							actionLabel="Скинути фільтри"
-							onAction={handleResetFilters}
-						/>
-					) : isPending ? (
-						<ServicesGridSkeleton />
-					) : isError ? (
-						<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-							<p className="text-sm text-ink-muted">
-								{getErrorMessage(error, 'Не вдалося завантажити каталог послуг.')}
-							</p>
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<RefreshCw className="h-4 w-4" />}
-								onClick={() => refetch()}
-							>
-								Спробувати ще раз
-							</Button>
-						</Card>
-					) : services.length === 0 ? (
-						<EmptyState
-							icon={Stethoscope}
-							title={
-								hasAnyActiveFilter
-									? 'За вашим запитом послуг не знайдено'
-									: 'Список послуг наразі порожній'
-							}
-							description={
-								hasAnyActiveFilter
-									? 'Спробуйте змінити категорію, діапазон цін або очистити пошук.'
-									: 'Незабаром адміністратор додасть доступні ветеринарні послуги.'
-							}
-							actionLabel={hasAnyActiveFilter ? 'Скинути фільтри' : undefined}
-							onAction={hasAnyActiveFilter ? handleResetFilters : undefined}
-						/>
-					) : (
-						<>
-							<div
-								className={cn(
-									'grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4',
-									isPlaceholderData && 'opacity-65'
-								)}
-							>
-								{services.map((service) => (
-									<ServiceCard
-										key={service.id}
-										service={service}
-										hover
-										footer={
-											isStaffUser ? (
-												<Button
-													type="link"
-													to={`${ROUTES.VETS}?serviceId=${encodeURIComponent(service.id)}`}
-													fullWidth
-													size="sm"
-													variant="outline"
-												>
-													Спеціалісти
-												</Button>
-											) : (
-												<Button
-													type="link"
-													to={ROUTES.CLIENT.BOOKING}
-													fullWidth
-													size="sm"
-													variant="secondary"
-													rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-													onClick={() => handleBookService(service)}
-													className="border-transparent bg-primary-soft font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
-												>
-													Записатися
-												</Button>
-											)
-										}
-									/>
-								))}
-							</div>
-
-							{pagination.totalPages > 1 ? (
-								<div className="mt-10">
-									<Pagination
-										page={pagination.page}
-										totalPages={pagination.totalPages}
-										disabled={isPlaceholderData}
-										onPageChange={handlePageChange}
-									/>
-								</div>
-							) : null}
-						</>
-					)}
-				</div>
+				<ServicesCatalogGrid
+					services={services}
+					pagination={pagination}
+					isPending={isPending}
+					isError={isError}
+					error={error}
+					isPlaceholderData={isPlaceholderData}
+					hasPriceError={hasPriceError}
+					priceErrorMessage={livePriceError || urlPriceError}
+					hasAnyActiveFilter={hasAnyActiveFilter}
+					isStaffUser={isStaffUser}
+					onRefetch={() => refetch()}
+					onResetFilters={handleResetFilters}
+					onBookService={handleBookService}
+					onPageChange={handlePageChange}
+				/>
 			</div>
 		</section>
 	)

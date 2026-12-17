@@ -1,14 +1,6 @@
 // External libraries
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-	Loader2,
-	RefreshCw,
-	RotateCcw,
-	Search,
-	Users,
-	X,
-} from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
@@ -21,19 +13,10 @@ import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
 import { ROLES } from '@constants/roles.js'
-import { cn } from '@utils/cn.js'
-import { getHexBadgeStyle } from '@utils/color-badge.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
-import TagMultiSelect from '@components/vets/TagMultiSelect.jsx'
-import VetCard from '@components/vets/VetCard.jsx'
-import Button from '@ui/Button.jsx'
-import Card from '@ui/Card.jsx'
-import EmptyState from '@ui/EmptyState.jsx'
-import Input from '@ui/Input.jsx'
-import Pagination from '@ui/Pagination.jsx'
-import Select from '@ui/Select.jsx'
+import VetsCatalogGrid from '@pages/public/vets/sections/VetsCatalogGrid.jsx'
+import VetsFilters from '@pages/public/vets/sections/VetsFilters.jsx'
 
 const VETS_PAGE_LIMIT = 9
 const DEFAULT_SORT_BY = 'rating'
@@ -55,7 +38,8 @@ const MIN_RATING_OPTIONS = [
 
 const VALID_MIN_RATINGS = new Set(['4', '4.5', '4.8'])
 
-const SKELETON_ITEMS = Array.from({ length: 6 }, (_, idx) => `vet-skel-${idx}`)
+const PAGE_LIMIT_OPTIONS = [6, 9, 12, 24]
+const VALID_PAGE_LIMITS = new Set(PAGE_LIMIT_OPTIONS)
 
 const getVetPlural = (count) => {
 	const mod100 = count % 100
@@ -63,46 +47,6 @@ const getVetPlural = (count) => {
 	const mod10 = count % 10
 	if (mod10 === 1) return 'лікаря'
 	return 'лікарів'
-}
-
-function VetsGridSkeleton() {
-	return (
-		<div
-			aria-busy="true"
-			aria-label="Завантаження списку лікарів"
-			className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
-		>
-			{SKELETON_ITEMS.map((itemKey) => (
-				<Card
-					key={itemKey}
-					className="flex h-full flex-col animate-pulse"
-				>
-					<div className="flex items-center gap-3.5">
-						<div className="h-14 w-14 shrink-0 rounded-full bg-subtle" />
-						<div className="min-w-0 flex-1 space-y-2">
-							<div className="h-4 w-3/4 rounded bg-subtle" />
-							<div className="h-3.5 w-1/2 rounded bg-subtle" />
-						</div>
-					</div>
-					<div className="mt-4 space-y-2">
-						<div className="h-3.5 w-full rounded bg-subtle" />
-						<div className="h-3.5 w-4/5 rounded bg-subtle" />
-					</div>
-					<div className="mt-4 flex gap-1.5">
-						<div className="h-5 w-16 rounded-full bg-subtle" />
-						<div className="h-5 w-20 rounded-full bg-subtle" />
-					</div>
-					<div className="mt-6 flex items-center justify-between border-t border-border-subtle pt-4">
-						<div className="h-4 w-12 rounded bg-subtle" />
-						<div className="flex gap-2">
-							<div className="h-8 w-24 rounded-lg bg-subtle" />
-							<div className="h-8 w-24 rounded-lg bg-subtle" />
-						</div>
-					</div>
-				</Card>
-			))}
-		</div>
-	)
 }
 
 function VetsPage() {
@@ -137,6 +81,8 @@ function VetsPage() {
 		: `${DEFAULT_SORT_BY}:${DEFAULT_SORT_ORDER}`
 	const [sortBy, sortOrder] = sortKey.split(':')
 	const page = Math.max(1, Number(searchParams.get('page')) || 1)
+	const rawLimit = Number(searchParams.get('limit'))
+	const limit = VALID_PAGE_LIMITS.has(rawLimit) ? rawLimit : VETS_PAGE_LIMIT
 
 	const [searchInput, setSearchInput] = useState(urlSearch)
 	const debouncedSearch = useDebounce(searchInput, 280)
@@ -184,7 +130,7 @@ function VetsPage() {
 		refetch,
 	} = useVets({
 		page,
-		limit: VETS_PAGE_LIMIT,
+		limit,
 		search: urlSearch || undefined,
 		tagIds: tagIdsParam,
 		serviceId: serviceId || undefined,
@@ -202,7 +148,7 @@ function VetsPage() {
 	const vets = vetsResponse?.data?.vets ?? []
 	const pagination = vetsResponse?.data?.pagination ?? {
 		page: 1,
-		limit: VETS_PAGE_LIMIT,
+		limit,
 		total: 0,
 		totalPages: 1,
 	}
@@ -263,6 +209,22 @@ function VetsPage() {
 		handleTagIdsChange([])
 	}
 
+	const handleLimitChange = (nextLimit) => {
+		setSearchParams((prev) => {
+			const next = new URLSearchParams(prev)
+			if (
+				!VALID_PAGE_LIMITS.has(nextLimit) ||
+				nextLimit === VETS_PAGE_LIMIT
+			) {
+				next.delete('limit')
+			} else {
+				next.set('limit', String(nextLimit))
+			}
+			next.set('page', '1')
+			return next
+		})
+	}
+
 	const handlePageChange = (nextPage) => {
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
@@ -287,251 +249,54 @@ function VetsPage() {
 						Наші ветеринари
 					</h1>
 					<p className="mt-3 text-base text-ink-muted">
-						Команда досвідчених спеціалістів VetCare. Оберіть лікаря за
-						напрямком або послугою, щоб переглянути графік і записатися на
-						прийом.
+						Команда досвідчених спеціалістів VetCare. Оберіть лікаря за напрямком
+						або послугою, щоб переглянути графік і записатися на прийом.
 					</p>
 				</div>
 
-				<Card
-					padding="md"
-					className="mt-8 space-y-4"
-				>
-					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-						<div className="relative sm:col-span-2 lg:col-span-4">
-							<Search
-								aria-hidden="true"
-								className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
-							/>
-							<Input
-								value={searchInput}
-								onChange={(event) => setSearchInput(event.target.value)}
-								placeholder="Пошук за імʼям чи спеціалізацією..."
-								aria-label="Пошук ветеринара"
-								className="pl-10 pr-9"
-							/>
-							{searchInput ? (
-								<button
-									type="button"
-									onClick={() => setSearchInput('')}
-									aria-label="Очистити пошук"
-									className="absolute top-1/2 right-2.5 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
-								>
-									<X
-										aria-hidden="true"
-										className="h-3.5 w-3.5"
-									/>
-								</button>
-							) : null}
-						</div>
+				<VetsFilters
+					searchInput={searchInput}
+					onSearchChange={setSearchInput}
+					tags={tags}
+					isTagsPending={isTagsPending}
+					selectedTagIds={selectedTagIds}
+					selectedTags={selectedTags}
+					onTagIdsChange={handleTagIdsChange}
+					onRemoveTag={handleRemoveTag}
+					onClearTags={handleClearTags}
+					serviceId={serviceId}
+					serviceOptions={serviceOptions}
+					onServiceChange={(value) =>
+						updateParamAndResetPage('serviceId', value)
+					}
+					minRating={minRating}
+					minRatingOptions={MIN_RATING_OPTIONS}
+					onMinRatingChange={(value) =>
+						updateParamAndResetPage('minRating', value)
+					}
+					shownSummary={shownSummary}
+					isUpdating={isFetching && isPlaceholderData}
+					hasAnyActiveFilter={hasAnyActiveFilter}
+					onResetFilters={handleResetFilters}
+					limit={limit}
+					pageLimitOptions={PAGE_LIMIT_OPTIONS}
+					onLimitChange={handleLimitChange}
+				/>
 
-						<div className="lg:col-span-3">
-							<TagMultiSelect
-								tags={tags}
-								selectedIds={selectedTagIds}
-								onChange={handleTagIdsChange}
-								isLoading={isTagsPending}
-							/>
-						</div>
-
-						<div className="lg:col-span-3">
-							<Select
-								aria-label="Фільтр за послугою"
-								placeholder="Усі послуги"
-								value={serviceId}
-								onChange={(event) =>
-									updateParamAndResetPage('serviceId', event.target.value)
-								}
-								options={serviceOptions}
-							/>
-						</div>
-
-						<div className="lg:col-span-2">
-							<Select
-								aria-label="Фільтр за рейтингом"
-								placeholder="Рейтинг: усі"
-								value={minRating}
-								onChange={(event) =>
-									updateParamAndResetPage('minRating', event.target.value)
-								}
-								options={MIN_RATING_OPTIONS}
-							/>
-						</div>
-					</div>
-
-					{selectedTags.length > 0 ? (
-						<div
-							aria-label="Обрані теги"
-							className="flex flex-wrap items-center gap-2"
-						>
-							{selectedTags.map((tag) => {
-								const customTagStyle = getHexBadgeStyle(tag.color)
-								return (
-									<span
-										key={tag.id}
-										style={customTagStyle}
-										className={cn(
-											'inline-flex items-center gap-1.5 rounded-full border py-1 pr-2 pl-3 text-xs font-semibold',
-											!customTagStyle &&
-												'border-primary/25 bg-primary-soft text-primary'
-										)}
-									>
-										<span>{tag.name}</span>
-										<button
-											type="button"
-											onClick={() => handleRemoveTag(tag.id)}
-											aria-label={`Прибрати тег ${tag.name}`}
-											className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:bg-white/15"
-										>
-											<X
-												aria-hidden="true"
-												className="h-3 w-3"
-											/>
-										</button>
-									</span>
-								)
-							})}
-
-							<button
-								type="button"
-								onClick={handleClearTags}
-								className="cursor-pointer px-1.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:text-primary focus:outline-none focus-visible:underline"
-							>
-								Очистити теги
-							</button>
-						</div>
-					) : null}
-
-					<div className="hidden items-center justify-between gap-4 border-t border-border-subtle pt-3 text-sm md:flex">
-						<span className="inline-flex items-center gap-1.5 text-ink-muted tabular-nums">
-							{shownSummary}
-							{isFetching && isPlaceholderData ? (
-								<Loader2
-									aria-label="Оновлення списку"
-									className="h-3.5 w-3.5 animate-spin text-primary"
-								/>
-							) : null}
-						</span>
-
-						<button
-							type="button"
-							onClick={handleResetFilters}
-							disabled={!hasAnyActiveFilter}
-							className={cn(
-								'inline-flex items-center gap-1.5 font-semibold transition-colors duration-150 focus:outline-none focus-visible:underline',
-								hasAnyActiveFilter
-									? 'cursor-pointer text-ink hover:text-primary'
-									: 'cursor-default text-ink-faint opacity-55'
-							)}
-						>
-							<RotateCcw
-								aria-hidden="true"
-								className="h-3.5 w-3.5"
-							/>
-							<span>Скинути фільтри</span>
-						</button>
-					</div>
-				</Card>
-
-				<div className="mt-5 flex items-center justify-between gap-3 text-sm md:hidden">
-					<span className="inline-flex items-center gap-1.5 text-ink-muted tabular-nums">
-						{shownSummary}
-						{isFetching && isPlaceholderData ? (
-							<Loader2
-								aria-label="Оновлення списку"
-								className="h-3.5 w-3.5 animate-spin text-primary"
-							/>
-						) : null}
-					</span>
-
-					<button
-						type="button"
-						onClick={handleResetFilters}
-						disabled={!hasAnyActiveFilter}
-						className={cn(
-							'font-semibold transition-colors duration-150',
-							hasAnyActiveFilter
-								? 'cursor-pointer text-primary hover:text-primary-hover'
-								: 'cursor-default text-ink-faint opacity-55'
-						)}
-					>
-						Скинути
-					</button>
-				</div>
-
-				<div className="mt-6">
-					{isPending ? (
-						<VetsGridSkeleton />
-					) : isError ? (
-						<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-							<p className="text-sm text-ink-muted">
-								{getErrorMessage(
-									error,
-									'Не вдалося завантажити список ветеринарів.'
-								)}
-							</p>
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<RefreshCw className="h-4 w-4" />}
-								onClick={() => refetch()}
-							>
-								Спробувати ще раз
-							</Button>
-						</Card>
-					) : vets.length === 0 ? (
-						<EmptyState
-							icon={Users}
-							title={
-								hasAnyActiveFilter
-									? 'За обраними критеріями лікарів не знайдено'
-									: 'Список лікарів наразі порожній'
-							}
-							description={
-								hasAnyActiveFilter
-									? 'Спробуйте змінити спеціалізацію, послугу, рейтинг або пошуковий запит.'
-									: 'Незабаром тут зʼявляться профілі наших спеціалістів.'
-							}
-							actionLabel={hasAnyActiveFilter ? 'Скинути фільтри' : undefined}
-							onAction={hasAnyActiveFilter ? handleResetFilters : undefined}
-						/>
-					) : (
-						<>
-							<div
-								className={cn(
-									'grid grid-cols-1 gap-4 transition-opacity duration-150 md:grid-cols-2 xl:grid-cols-3',
-									isPlaceholderData && 'opacity-65'
-								)}
-							>
-								{vets.map((vet) => (
-									<VetCard
-										key={vet.userId || vet.id}
-										vet={vet}
-										maxVisibleTags={3}
-										showBio
-										showServices
-										maxVisibleServices={2}
-										showDetailButton
-										useTagColors
-										showBookButton={!isStaffUser}
-										selectedService={selectedService}
-									/>
-								))}
-							</div>
-
-							{pagination.totalPages > 1 ? (
-								<div className="mt-10">
-									<Pagination
-										page={pagination.page}
-										totalPages={pagination.totalPages}
-										disabled={isPlaceholderData}
-										onPageChange={handlePageChange}
-									/>
-								</div>
-							) : null}
-						</>
-					)}
-				</div>
+				<VetsCatalogGrid
+					vets={vets}
+					pagination={pagination}
+					isPending={isPending}
+					isError={isError}
+					error={error}
+					isPlaceholderData={isPlaceholderData}
+					hasAnyActiveFilter={hasAnyActiveFilter}
+					isStaffUser={isStaffUser}
+					selectedService={selectedService}
+					onRefetch={() => refetch()}
+					onResetFilters={handleResetFilters}
+					onPageChange={handlePageChange}
+				/>
 			</div>
 		</section>
 	)

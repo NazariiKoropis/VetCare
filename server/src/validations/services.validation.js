@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { SLOT_STEP_MINUTES } from '#utils/date-time.js'
-import { searchField, createListQuerySchema } from '#validations/common.validation.js'
+import { uuidField, searchField, createListQuerySchema } from '#validations/common.validation.js'
 
 const baseServiceFields = {
 	title: z
@@ -30,11 +30,7 @@ const baseServiceFields = {
 			`Duration must be a multiple of ${SLOT_STEP_MINUTES} minutes`
 		),
 
-	category: z
-		.string({ message: 'Category is required' })
-		.trim()
-		.min(2, 'Category must contain at least 2 characters')
-		.max(50, 'Category must not exceed 50 characters')
+	categoryId: uuidField('Category ID')
 }
 
 const createSchema = z.object({
@@ -48,7 +44,7 @@ const servicesQuerySchema = createListQuerySchema({
 	sortFields: ['title', 'price', 'durationMinutes', 'category'],
 	filters: {
 		search: searchField,
-		category: z.string().trim().min(1).max(50).optional(),
+		categoryId: uuidField('Category ID').optional(),
 		minPrice: z.coerce
 			.number({ message: 'Minimum price must be a number' })
 			.nonnegative('Minimum price cannot be negative')

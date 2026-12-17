@@ -126,14 +126,25 @@ model Pet {
   @@map("pets")
 }
 
+model ServiceCategory {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  color    String?   @default("#1E3F35")
+
+  services Service[]
+
+  @@map("service_categories")
+}
+
 model Service {
-  id              String   @id @default(uuid())
+  id              String          @id @default(uuid())
   title           String
   description     String?
-  price           Decimal  @db.Decimal(10, 2)
-  durationMinutes Int      @default(30)
-  category        String
+  price           Decimal         @db.Decimal(10, 2)
+  durationMinutes Int             @default(30)
+  categoryId      String          @map("category_id")
 
+  category     ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   vets         VetService[]
   appointments Appointment[]
 

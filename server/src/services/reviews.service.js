@@ -1,6 +1,6 @@
 import { AppointmentStatus, Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
-import { userBasicSelect } from '#configs/prisma-selects.js'
+import { serviceCategorySelect, userBasicSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import {
 	getPaginationParams,
@@ -88,7 +88,9 @@ class ReviewsService {
 				select: {
 					id: true,
 					title: true,
-					category: true
+					category: {
+						select: serviceCategorySelect
+					}
 				}
 			})
 			servicesMap = new Map(services.map((service) => [service.id, service]))

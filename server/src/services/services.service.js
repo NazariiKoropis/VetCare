@@ -1,4 +1,5 @@
 import { prisma } from '#configs/prisma.js'
+import { serviceCategorySelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { formatService } from '#utils/format-service.js'
 import {
@@ -11,14 +12,31 @@ const SERVICE_SORT_MAP = {
 	title: (dir) => ({ title: dir }),
 	price: (dir) => ({ price: dir }),
 	durationMinutes: (dir) => ({ durationMinutes: dir }),
-	category: (dir) => ({ category: dir })
+	category: (dir) => ({ category: { name: dir } })
 }
 
 const DEFAULT_SERVICE_ORDER_BY = { title: 'asc' }
 
+const serviceIncludeCategory = {
+	category: {
+		select: serviceCategorySelect
+	}
+}
+
 class ServicesService {
+	async #ensureCategoryExists(categoryId) {
+		const category = await prisma.serviceCategory.findUnique({
+			where: { id: categoryId },
+			select: { id: true }
+		})
+
+		if (!category) {
+			throw ApiError.notFound('Service category not found')
+		}
+	}
+
 	async getAll(query = {}) {
-		const { search, category, minPrice, maxPrice, sortBy, sortOrder, page, limit } = query
+		const { search, categoryId, minPrice, maxPrice, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = {}
@@ -30,8 +48,8 @@ class ServicesService {
 			]
 		}
 
-		if (category) {
-			where.category = { equals: category, mode: 'insensitive' }
+		if (categoryId) {
+			where.categoryId = categoryId
 		}
 
 		if (minPrice !== undefined || maxPrice !== undefined) {
@@ -46,6 +64,7 @@ class ServicesService {
 		const [services, total] = await Promise.all([
 			prisma.service.findMany({
 				where,
+				include: serviceIncludeCategory,
 				orderBy,
 				skip,
 				take
@@ -61,7 +80,8 @@ class ServicesService {
 
 	async getById(id) {
 		const service = await prisma.service.findUnique({
-			where: { id }
+			where: { id },
+			include: serviceIncludeCategory
 		})
 
 		if (!service) {
@@ -72,7 +92,9 @@ class ServicesService {
 	}
 
 	async create(serviceData) {
-		const { title, description, price, durationMinutes, category } = serviceData
+		const { title, description, price, durationMinutes, categoryId } = serviceData
+
+		await this.#ensureCategoryExists(categoryId)
 
 		const existingService = await prisma.service.findFirst({
 			where: {
@@ -93,8 +115,9 @@ class ServicesService {
 				description,
 				price,
 				durationMinutes,
-				category
-			}
+				categoryId
+			},
+			include: serviceIncludeCategory
 		})
 
 		return formatService(createdService)
@@ -107,6 +130,10 @@ class ServicesService {
 
 		if (!service) {
 			throw ApiError.notFound('Service not found')
+		}
+
+		if (serviceData.categoryId !== undefined) {
+			await this.#ensureCategoryExists(serviceData.categoryId)
 		}
 
 		if (serviceData.title && serviceData.title.toLowerCase() !== service.title.toLowerCase()) {
@@ -129,7 +156,8 @@ class ServicesService {
 
 		const updatedService = await prisma.service.update({
 			where: { id },
-			data: serviceData
+			data: serviceData,
+			include: serviceIncludeCategory
 		})
 
 		return formatService(updatedService)

@@ -14,6 +14,14 @@ const SEED_TAGS = [
 	{ name: 'Diagnostics', color: '#8B5CF6' }
 ]
 
+const SEED_SERVICE_CATEGORIES = [
+	{ name: 'Consultation', color: '#1E3F35' },
+	{ name: 'Vaccination', color: '#2F6F5E' },
+	{ name: 'Diagnostics', color: '#C87D55' },
+	{ name: 'Dentistry', color: '#3B6E8C' },
+	{ name: 'Surgery', color: '#B85C38' }
+]
+
 const SEED_SERVICES = [
 	{
 		title: 'General Veterinary Consultation',
@@ -170,9 +178,34 @@ const seed = async () => {
 	)
 	const tagsByName = new Map(tagRecords.map((t) => [t.name, t]))
 
+	// 2b. Base Service Categories (idempotent upsert by unique name)
+	const categoryRecords = await Promise.all(
+		SEED_SERVICE_CATEGORIES.map((cat) =>
+			prisma.serviceCategory.upsert({
+				where: { name: cat.name },
+				update: { color: cat.color },
+				create: cat
+			})
+		)
+	)
+	const categoriesByName = new Map(categoryRecords.map((c) => [c.name.toLowerCase(), c]))
+
 	// 3. Base Services (idempotent check by case-insensitive title)
 	const serviceRecords = []
 	for (const svc of SEED_SERVICES) {
+		const matchedCategory = categoriesByName.get(svc.category.toLowerCase())
+		if (!matchedCategory) {
+			throw new Error(`Seed service category "${svc.category}" not found in SEED_SERVICE_CATEGORIES`)
+		}
+
+		const servicePayload = {
+			title: svc.title,
+			description: svc.description,
+			price: svc.price,
+			durationMinutes: svc.durationMinutes,
+			categoryId: matchedCategory.id
+		}
+
 		const existing = await prisma.service.findFirst({
 			where: {
 				title: { equals: svc.title, mode: 'insensitive' }
@@ -183,13 +216,13 @@ const seed = async () => {
 			? await prisma.service.update({
 					where: { id: existing.id },
 					data: {
-						description: svc.description,
-						price: svc.price,
-						durationMinutes: svc.durationMinutes,
-						category: svc.category
+						description: servicePayload.description,
+						price: servicePayload.price,
+						durationMinutes: servicePayload.durationMinutes,
+						categoryId: servicePayload.categoryId
 					}
 				})
-			: await prisma.service.create({ data: svc })
+			: await prisma.service.create({ data: servicePayload })
 
 		serviceRecords.push(record)
 	}
@@ -271,7 +304,7 @@ const seed = async () => {
 	}
 
 	console.log(
-		`✅ Seed completed: 1 ADMIN (${adminEmail}), ${tagRecords.length} tags, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
+		`✅ Seed completed: 1 ADMIN (${adminEmail}), ${tagRecords.length} tags, ${categoryRecords.length} service categories, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
 	)
 }
 

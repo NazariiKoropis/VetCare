@@ -25,12 +25,21 @@ const vetBasicSelect = {
 	}
 }
 
+const serviceCategorySelect = {
+	id: true,
+	name: true,
+	color: true
+}
+
 const serviceBasicSelect = {
 	id: true,
 	title: true,
 	price: true,
 	durationMinutes: true,
-	category: true
+	categoryId: true,
+	category: {
+		select: serviceCategorySelect
+	}
 }
 
 const petBasicSelect = {
@@ -67,6 +76,7 @@ export {
 	ownerContactSelect,
 	userProfileSelect,
 	vetBasicSelect,
+	serviceCategorySelect,
 	serviceBasicSelect,
 	petBasicSelect
 }

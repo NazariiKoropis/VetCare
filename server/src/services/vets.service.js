@@ -1,7 +1,7 @@
 import argon2 from 'argon2'
 import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
-import { vetPublicUserSelect } from '#configs/prisma-selects.js'
+import { serviceCategorySelect, vetPublicUserSelect } from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { formatLocalDate, parseDateOnly } from '#utils/date-time.js'
 import { removeFile } from '#utils/remove-file.js'
@@ -25,7 +25,17 @@ const DEFAULT_VET_ORDER_BY = { user: { lastName: 'asc' } }
 const vetListInclude = {
 	user: { select: vetPublicUserSelect },
 	tags: { include: { tag: true } },
-	services: { include: { service: true } }
+	services: {
+		include: {
+			service: {
+				include: {
+					category: {
+						select: serviceCategorySelect
+					}
+				}
+			}
+		}
+	}
 }
 
 const buildVetDetailInclude = () => ({

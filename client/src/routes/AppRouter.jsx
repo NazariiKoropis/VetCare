@@ -8,6 +8,8 @@ import { ROUTES } from '@constants/routes.js'
 // Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
+import LoginPage from '@pages/auth/LoginPage.jsx'
+import RegisterPage from '@pages/auth/RegisterPage.jsx'
 import AboutUs from '@pages/public/about/AboutUs.jsx'
 import Home from '@pages/public/home/Home.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
@@ -63,21 +65,11 @@ function AppRouter() {
 					<Route element={<PublicOnlyRoute />}>
 						<Route
 							path={ROUTES.LOGIN}
-							element={
-								<RoutePlaceholder
-									title="Вхід у систему"
-									subtitle="Авторизація користувача"
-								/>
-							}
+							element={<LoginPage />}
 						/>
 						<Route
 							path={ROUTES.REGISTER}
-							element={
-								<RoutePlaceholder
-									title="Реєстрація"
-									subtitle="Створення облікового запису клієнта"
-								/>
-							}
+							element={<RegisterPage />}
 						/>
 					</Route>
 				</Route>

@@ -6,6 +6,7 @@ import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
 import { env } from '@config/env.js'
+import { CLINIC_INFO } from '@constants/clinic.js'
 import { FOOTER_VARIANTS } from '@constants/layout.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
@@ -13,19 +14,6 @@ import { getDefaultRouteByRole } from '@utils/navigation.js'
 
 // Components
 import Logo from '@shared/Logo.jsx'
-
-const CLINIC_INFO = {
-	description:
-		'Ветеринарна клініка доказової медицини та зручного онлайн-запису у Києві.',
-	address: 'м. Київ, вул. Рейтарська, 18',
-	phoneDisplay: '+38 (044) 230-45-12',
-	phoneHref: 'tel:+380442304512',
-	email: 'care@vetcare.ua',
-	emailHref: 'mailto:care@vetcare.ua',
-	hoursWeekdays: 'Пн – Сб: 08:30 – 21:00',
-	hoursSunday: 'Нд: 09:00 – 19:00',
-	localeCode: 'UA'
-}
 
 const FOOTER_LINK_BASE_CLASS =
 	'relative inline-block pb-0.5 transition-colors duration-200 hover:text-primary after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100 focus:outline-none focus-visible:text-primary focus-visible:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none'

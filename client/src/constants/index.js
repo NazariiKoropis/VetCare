@@ -27,6 +27,8 @@ export {
 
 export { ROUTES } from '@constants/routes.js'
 
+export { CLINIC_INFO } from '@constants/clinic.js'
+
 export { HEADER_VARIANTS, FOOTER_VARIANTS } from '@constants/layout.js'
 
 export {

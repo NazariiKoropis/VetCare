@@ -8,6 +8,7 @@ import { ROUTES } from '@constants/routes.js'
 // Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
+import AboutUs from '@pages/public/about/AboutUs.jsx'
 import Home from '@pages/public/home/Home.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
@@ -67,12 +68,7 @@ function AppRouter() {
 					/>
 					<Route
 						path={ROUTES.ABOUT_US}
-						element={
-							<RoutePlaceholder
-								title="Про нас"
-								subtitle="Детальна інформація про клініку"
-							/>
-						}
+						element={<AboutUs />}
 					/>
 
 					{/* Guest-only auth routes */}

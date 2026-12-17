@@ -1,19 +1,25 @@
 // External libraries
 import { useEffect, useId, useRef } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { X } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { ArrowLeft, Loader2, LogOut, X } from 'lucide-react'
 
 // Constants, config & utils
 import { getSidebarNavigationByRole } from '@constants/navigation.js'
 import { ROLE_LABELS } from '@constants/roles.js'
+import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { getDefaultRouteByRole } from '@utils/navigation.js'
 import { registerOverlay } from '@utils/overlay-stack.js'
 
 // Components
 import Logo from '@shared/Logo.jsx'
 
-function SidebarNavList({ items, roleLabel, onNavigate }) {
+function SidebarNavList({
+	items,
+	roleLabel,
+	onNavigate,
+	onLogout,
+	isLoggingOut = false,
+}) {
 	return (
 		<div className="flex flex-1 flex-col gap-5">
 			{roleLabel ? (
@@ -57,11 +63,54 @@ function SidebarNavList({ items, roleLabel, onNavigate }) {
 					})}
 				</ul>
 			</nav>
+
+			<div className="mt-auto flex flex-col gap-1 border-t border-border-subtle pt-4">
+				<Link
+					to={ROUTES.HOME}
+					onClick={onNavigate}
+					className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors duration-150 hover:bg-subtle hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
+				>
+					<ArrowLeft
+						aria-hidden="true"
+						className="h-4 w-4 shrink-0"
+					/>
+					<span className="truncate">На головну</span>
+				</Link>
+
+				{onLogout ? (
+					<button
+						type="button"
+						onClick={onLogout}
+						disabled={isLoggingOut}
+						className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/35 disabled:cursor-not-allowed disabled:opacity-60"
+					>
+						{isLoggingOut ? (
+							<Loader2
+								aria-hidden="true"
+								className="h-4 w-4 shrink-0 animate-spin"
+							/>
+						) : (
+							<LogOut
+								aria-hidden="true"
+								className="h-4 w-4 shrink-0"
+							/>
+						)}
+						<span className="truncate">Вийти</span>
+					</button>
+				) : null}
+			</div>
 		</div>
 	)
 }
 
-function Sidebar({ role, isOpen = false, onClose, className }) {
+function Sidebar({
+	role,
+	isOpen = false,
+	onClose,
+	onLogout,
+	isLoggingOut = false,
+	className,
+}) {
 	const { pathname } = useLocation()
 	const prevPathnameRef = useRef(pathname)
 	const drawerOverlayId = useId()
@@ -69,7 +118,6 @@ function Sidebar({ role, isOpen = false, onClose, className }) {
 
 	const items = getSidebarNavigationByRole(role)
 	const roleLabel = ROLE_LABELS[role] || ''
-	const homeRoute = getDefaultRouteByRole(role)
 
 	useEffect(() => {
 		onEscapeRef.current = () => {
@@ -115,6 +163,8 @@ function Sidebar({ role, isOpen = false, onClose, className }) {
 					<SidebarNavList
 						items={items}
 						roleLabel={roleLabel}
+						onLogout={onLogout}
+						isLoggingOut={isLoggingOut}
 					/>
 				</div>
 			</aside>
@@ -136,8 +186,8 @@ function Sidebar({ role, isOpen = false, onClose, className }) {
 					>
 						<div className="flex h-16 items-center justify-between gap-3 border-b border-border-subtle px-4">
 							<Logo
-								to={homeRoute}
-								label="VetCare — До кабінету"
+								to={ROUTES.HOME}
+								label="VetCare — На головну"
 							/>
 
 							<button
@@ -158,6 +208,8 @@ function Sidebar({ role, isOpen = false, onClose, className }) {
 								items={items}
 								roleLabel={roleLabel}
 								onNavigate={onClose}
+								onLogout={onLogout}
+								isLoggingOut={isLoggingOut}
 							/>
 						</div>
 					</aside>

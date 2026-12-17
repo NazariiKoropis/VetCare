@@ -43,7 +43,9 @@ function Header({
 
 	const resolvedLogoLabel =
 		logoLabel ||
-		(isWorkspace ? 'VetCare — До кабінету' : 'VetCare — На головну')
+		(to === ROUTES.HOME || !isWorkspace
+			? 'VetCare — На головну'
+			: 'VetCare — До кабінету')
 
 	const hasAccountRoute = Boolean(isAuthenticated && userRole)
 	const accountTarget = hasAccountRoute
@@ -92,7 +94,12 @@ function Header({
 				className
 			)}
 		>
-			<div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+			<div
+				className={cn(
+					'flex h-16 items-center justify-between gap-4 px-4 sm:px-6',
+					isWorkspace ? 'w-full' : 'mx-auto max-w-7xl lg:px-8'
+				)}
+			>
 				<div className="flex shrink-0 items-center md:flex-1">
 					<Logo
 						to={to}
@@ -128,12 +135,17 @@ function Header({
 				)}
 
 				<div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3 md:flex-1">
-					{children}
-
-					<ThemeToggle />
-
-					{!isWorkspace && (
+					{isWorkspace ? (
 						<>
+							<ThemeToggle />
+							{children}
+						</>
+					) : (
+						<>
+							{children}
+
+							<ThemeToggle />
+
 							<div className="flex items-center gap-2">
 								<Button
 									type="link"

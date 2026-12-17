@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 
 // API & hooks
 import { useLogout } from '@hooks/useAuth.js'
@@ -15,7 +15,6 @@ import { FOOTER_VARIANTS, HEADER_VARIANTS } from '@constants/layout.js'
 import { ROLE_LABELS } from '@constants/roles.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { getDefaultRouteByRole } from '@utils/navigation.js'
 
 // Components
 import Footer from '@layout/Footer.jsx'
@@ -23,7 +22,6 @@ import Header from '@layout/Header.jsx'
 import Sidebar from '@layout/Sidebar.jsx'
 import ErrorFallback from '@shared/ErrorFallback.jsx'
 import Badge from '@ui/Badge.jsx'
-import Button from '@ui/Button.jsx'
 
 function DashboardLayout({ className, children }) {
 	const { pathname } = useLocation()
@@ -34,7 +32,6 @@ function DashboardLayout({ className, children }) {
 	const logoutMutation = useLogout()
 
 	const role = user?.role
-	const homeRoute = getDefaultRouteByRole(role)
 
 	const roleLabel = ROLE_LABELS[role] || role || ''
 	const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ')
@@ -63,9 +60,38 @@ function DashboardLayout({ className, children }) {
 	return (
 		<div className="flex min-h-screen flex-col bg-page text-ink">
 			<Header
-				to={homeRoute}
+				to={ROUTES.HOME}
 				variant={HEADER_VARIANTS.WORKSPACE}
 			>
+				{displayName ? (
+					<>
+						<span
+							aria-hidden="true"
+							className="hidden h-6 w-px bg-border-subtle sm:block"
+						/>
+
+						<div className="hidden min-w-0 items-center gap-2 sm:flex">
+							<div className="max-w-44 min-w-0 text-right">
+								<p className="truncate text-sm font-medium text-ink">
+									{displayName}
+								</p>
+								{fullName && user?.email ? (
+									<p className="truncate text-xs text-ink-muted">{user.email}</p>
+								) : null}
+							</div>
+
+							{roleLabel ? (
+								<Badge
+									variant="primary"
+									size="sm"
+								>
+									{roleLabel}
+								</Badge>
+							) : null}
+						</div>
+					</>
+				) : null}
+
 				<button
 					type="button"
 					onClick={handleOpenSidebar}
@@ -78,40 +104,6 @@ function DashboardLayout({ className, children }) {
 						className="h-5 w-5"
 					/>
 				</button>
-
-				{displayName ? (
-					<div className="hidden min-w-0 items-center gap-2 sm:flex">
-						<div className="max-w-44 min-w-0 text-right">
-							<p className="truncate text-sm font-medium text-ink">
-								{displayName}
-							</p>
-							{fullName && user?.email ? (
-								<p className="truncate text-xs text-ink-muted">{user.email}</p>
-							) : null}
-						</div>
-
-						{roleLabel ? (
-							<Badge
-								variant="primary"
-								size="sm"
-							>
-								{roleLabel}
-							</Badge>
-						) : null}
-					</div>
-				) : null}
-
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={handleLogout}
-					loading={logoutMutation.isPending}
-					disabled={logoutMutation.isPending}
-					leftIcon={<LogOut className="h-4 w-4" />}
-					aria-label="Вийти з акаунта"
-				>
-					<span className="hidden sm:inline">Вийти</span>
-				</Button>
 			</Header>
 
 			<div className="flex min-h-0 flex-1">
@@ -119,6 +111,8 @@ function DashboardLayout({ className, children }) {
 					role={role}
 					isOpen={isSidebarOpen}
 					onClose={handleCloseSidebar}
+					onLogout={handleLogout}
+					isLoggingOut={logoutMutation.isPending}
 				/>
 
 				<main className={cn('min-w-0 flex-1 p-4 sm:p-6 lg:p-8', className)}>
@@ -132,7 +126,7 @@ function DashboardLayout({ className, children }) {
 			</div>
 
 			<Footer
-				to={homeRoute}
+				to={ROUTES.HOME}
 				variant={FOOTER_VARIANTS.COMPACT}
 			/>
 		</div>

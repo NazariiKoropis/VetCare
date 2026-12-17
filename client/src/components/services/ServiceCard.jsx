@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom'
 
 // Constants, config & utils
 import { cn } from '@utils/cn.js'
+import { getHexBadgeStyle } from '@utils/color-badge.js'
 import { formatDuration, formatPrice } from '@utils/formatters.js'
 
 // Components
 import Badge from '@ui/Badge.jsx'
 import Card from '@ui/Card.jsx'
-
-const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/
 
 function ServiceCard({
 	service,
@@ -35,15 +34,10 @@ function ServiceCard({
 		typeof service.category.color === 'string'
 			? service.category.color.trim()
 			: ''
-	const hasCustomColor = !badgeVariant && HEX_COLOR_REGEX.test(categoryColor)
-
-	const categoryBadgeStyle = hasCustomColor
-		? {
-				backgroundColor: `color-mix(in srgb, ${categoryColor} 14%, transparent)`,
-				borderColor: `color-mix(in srgb, ${categoryColor} 30%, transparent)`,
-				color: `color-mix(in srgb, ${categoryColor} 58%, var(--text-primary))`,
-			}
+	const categoryBadgeStyle = !badgeVariant
+		? getHexBadgeStyle(categoryColor)
 		: undefined
+	const hasCustomColor = Boolean(categoryBadgeStyle)
 
 	const cardElement = (
 		<Card

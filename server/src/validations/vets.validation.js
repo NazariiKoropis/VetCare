@@ -85,11 +85,22 @@ const createSchema = z.object({
 
 const updateSchema = z.object(baseVetFields).partial()
 
+const tagIdsQueryField = z.preprocess((val) => {
+	if (val === undefined || val === null || val === '') return undefined
+	const rawList = Array.isArray(val) ? val : [val]
+	const normalized = rawList
+		.flatMap((item) => String(item).split(','))
+		.map((item) => item.trim())
+		.filter(Boolean)
+	return normalized.length > 0 ? [...new Set(normalized)] : undefined
+}, z.array(uuidField('Tag ID')).optional())
+
 const vetsQuerySchema = createListQuerySchema({
 	sortFields: ['lastName', 'rating', 'hireDate'],
 	filters: {
 		search: searchField,
 		tagId: uuidField('Tag ID').optional(),
+		tagIds: tagIdsQueryField,
 		serviceId: uuidField('Service ID').optional(),
 		minRating: z.coerce
 			.number({ message: 'Minimum rating must be a number' })

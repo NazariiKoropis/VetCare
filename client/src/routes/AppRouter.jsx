@@ -11,6 +11,9 @@ import PublicLayout from '@layout/PublicLayout.jsx'
 import AboutUs from '@pages/public/about/AboutUs.jsx'
 import Home from '@pages/public/home/Home.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
+import ServicesPage from '@pages/public/services/ServicesPage.jsx'
+import VetDetailPage from '@pages/public/vets/VetDetailPage.jsx'
+import VetsPage from '@pages/public/vets/VetsPage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
 
@@ -41,30 +44,15 @@ function AppRouter() {
 					/>
 					<Route
 						path={ROUTES.SERVICES}
-						element={
-							<RoutePlaceholder
-								title="Послуги клініки"
-								subtitle="Каталог ветеринарних послуг"
-							/>
-						}
+						element={<ServicesPage />}
 					/>
 					<Route
 						path={ROUTES.VETS}
-						element={
-							<RoutePlaceholder
-								title="Наші ветеринари"
-								subtitle="Команда спеціалістів VetCare"
-							/>
-						}
+						element={<VetsPage />}
 					/>
 					<Route
 						path={ROUTES.VET_DETAIL}
-						element={
-							<RoutePlaceholder
-								title="Профіль ветеринара"
-								subtitle="Детальна інформація про лікаря та відгуки"
-							/>
-						}
+						element={<VetDetailPage />}
 					/>
 					<Route
 						path={ROUTES.ABOUT_US}

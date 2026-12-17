@@ -64,7 +64,7 @@ const formatVetProfile = (vet) => ({
 
 class VetsService {
 	async getAll(query = {}) {
-		const { search, tagId, serviceId, minRating, sortBy, sortOrder, page, limit } = query
+		const { search, tagId, tagIds, serviceId, minRating, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = {}
@@ -77,8 +77,20 @@ class VetsService {
 			]
 		}
 
-		if (tagId) {
-			where.tags = { some: { tagId } }
+		const resolvedTagIds = [
+			...new Set([
+				...(tagId ? [tagId] : []),
+				...(Array.isArray(tagIds) ? tagIds : [])
+			])
+		]
+
+		if (resolvedTagIds.length > 0) {
+			where.tags = {
+				some:
+					resolvedTagIds.length === 1
+						? { tagId: resolvedTagIds[0] }
+						: { tagId: { in: resolvedTagIds } }
+			}
 		}
 
 		if (serviceId) {

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {
 	optionalTextField,
 	preprocessRequiredNumber,
+	uuidField,
 } from '@schemas/common.schema.js'
 
 // Constants, config & utils
@@ -45,11 +46,7 @@ const baseServiceFields = {
 			})
 	),
 
-	category: z
-		.string({ message: 'Категорія послуги є обовʼязковою' })
-		.trim()
-		.min(2, { message: 'Категорія має містити щонайменше 2 символи' })
-		.max(50, { message: 'Категорія не може перевищувати 50 символів' }),
+	categoryId: uuidField('Категорія'),
 }
 
 const createServiceSchema = z.object({

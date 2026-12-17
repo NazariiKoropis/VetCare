@@ -40,6 +40,16 @@ const queryKeys = {
 		detail: (id) => ['tags', 'detail', String(id)],
 	},
 
+	serviceCategories: {
+		all: ['service-categories'],
+		lists: () => ['service-categories', 'list'],
+		list: (params = {}) => [
+			'service-categories',
+			'list',
+			cleanQueryParams(params),
+		],
+	},
+
 	services: {
 		all: ['services'],
 		lists: () => ['services', 'list'],

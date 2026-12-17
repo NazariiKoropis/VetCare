@@ -9,20 +9,7 @@ import { formatDuration, formatPrice } from '@utils/formatters.js'
 import Badge from '@ui/Badge.jsx'
 import Card from '@ui/Card.jsx'
 
-const ACCENT_CATEGORY_NAMES = new Set([
-	'діагностика',
-	'diagnostics',
-	'хірургія',
-	'surgery',
-])
-
-const resolveCategoryBadgeVariant = (category) => {
-	if (typeof category !== 'string') return 'primary'
-
-	return ACCENT_CATEGORY_NAMES.has(category.trim().toLowerCase())
-		? 'accent'
-		: 'primary'
-}
+const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/
 
 function ServiceCard({
 	service,
@@ -37,8 +24,26 @@ function ServiceCard({
 }) {
 	const isInteractive = Boolean(to || onClick)
 	const isHoverable = hover ?? isInteractive
-	const resolvedBadgeVariant =
-		badgeVariant || resolveCategoryBadgeVariant(service?.category)
+
+	const categoryName =
+		typeof service?.category === 'string'
+			? service.category
+			: service?.category?.name || ''
+	const categoryColor =
+		typeof service?.category === 'object' &&
+		service?.category !== null &&
+		typeof service.category.color === 'string'
+			? service.category.color.trim()
+			: ''
+	const hasCustomColor = !badgeVariant && HEX_COLOR_REGEX.test(categoryColor)
+
+	const categoryBadgeStyle = hasCustomColor
+		? {
+				backgroundColor: `color-mix(in srgb, ${categoryColor} 14%, transparent)`,
+				borderColor: `color-mix(in srgb, ${categoryColor} 30%, transparent)`,
+				color: `color-mix(in srgb, ${categoryColor} 58%, var(--text-primary))`,
+			}
+		: undefined
 
 	const cardElement = (
 		<Card
@@ -46,20 +51,22 @@ function ServiceCard({
 			className={cn('flex h-full flex-col', className)}
 			{...(!isInteractive ? props : {})}
 		>
-			{service?.category ? (
+			{categoryName ? (
 				<Badge
-					variant={resolvedBadgeVariant}
+					variant={hasCustomColor ? 'neutral' : badgeVariant || 'primary'}
 					size="md"
-					className="self-start font-semibold"
+					style={categoryBadgeStyle}
+					className={cn('self-start font-semibold', hasCustomColor && 'border')}
 				>
-					{service.category}
+					{categoryName}
 				</Badge>
 			) : null}
 
 			<h3
 				className={cn(
 					'mt-4 text-lg font-bold leading-snug tracking-tight text-ink',
-					isInteractive && 'transition-colors duration-150 group-hover:text-primary'
+					isInteractive &&
+						'transition-colors duration-150 group-hover:text-primary'
 				)}
 			>
 				{service?.title}

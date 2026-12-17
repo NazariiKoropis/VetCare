@@ -81,7 +81,7 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 				</div>
 
 				<div className="lg:col-span-6">
-					<div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-sm sm:rounded-3xl">
+					<div className="animate-hero-card-in motion-reduce:animate-none overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-sm sm:rounded-3xl">
 						<img
 							src={heroTitle}
 							alt="Ветеринарний лікар дбайливо оглядає домашнього улюбленця"

@@ -1,13 +1,15 @@
 // External libraries
-import { RotateCcw, Search, X } from 'lucide-react'
+import { Layers, RotateCcw, Search, X } from 'lucide-react'
 
 // Constants, config & utils
 import { cn } from '@utils/cn.js'
+import { getHexBadgeStyle } from '@utils/color-badge.js'
 
 // Components
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import Input from '@ui/Input.jsx'
+import MultiSelect from '@ui/MultiSelect.jsx'
 import Select from '@ui/Select.jsx'
 
 function ServicesFilters({
@@ -24,8 +26,12 @@ function ServicesFilters({
 	sortOptions,
 	onSortChange,
 	categories,
-	categoryId,
-	onSelectCategory,
+	isCategoriesPending,
+	selectedCategoryIds,
+	selectedCategories,
+	onCategoryIdsChange,
+	onRemoveCategory,
+	onClearCategories,
 	hasAnyActiveFilter,
 	onResetFilters,
 }) {
@@ -34,8 +40,8 @@ function ServicesFilters({
 			padding="md"
 			className="mt-8 space-y-4"
 		>
-			<div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-				<div className="relative md:col-span-5">
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+				<div className="relative sm:col-span-2 lg:col-span-4">
 					<Search
 						aria-hidden="true"
 						className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
@@ -62,7 +68,25 @@ function ServicesFilters({
 					) : null}
 				</div>
 
-				<div className="md:col-span-4">
+				<div className="lg:col-span-3">
+					<MultiSelect
+						options={categories}
+						selectedIds={selectedCategoryIds}
+						onChange={onCategoryIdsChange}
+						isLoading={isCategoriesPending}
+						icon={Layers}
+						placeholder="Усі категорії"
+						selectedLabel={(count) => `Категорії (${count})`}
+						searchPlaceholder="Пошук категорій..."
+						loadingText="Завантаження категорій..."
+						emptyText="Список категорій порожній"
+						notFoundText="Категорії не знайдено"
+						ariaLabel="Фільтр за категоріями"
+						listboxLabel="Список категорій послуг"
+					/>
+				</div>
+
+				<div className="lg:col-span-3">
 					<div className="grid grid-cols-2 gap-2">
 						<Input
 							type="number"
@@ -106,7 +130,7 @@ function ServicesFilters({
 					) : null}
 				</div>
 
-				<div className="md:col-span-3">
+				<div className="lg:col-span-2">
 					<Select
 						aria-label="Сортування послуг"
 						value={sortKey}
@@ -116,56 +140,51 @@ function ServicesFilters({
 				</div>
 			</div>
 
-			<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3.5">
+			{selectedCategories.length > 0 ? (
 				<div
-					role="group"
-					aria-label="Фільтр за категорією"
+					aria-label="Обрані категорії"
 					className="flex flex-wrap items-center gap-2"
 				>
-					<button
-						type="button"
-						aria-pressed={!categoryId}
-						onClick={() => onSelectCategory('')}
-						className={cn(
-							'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-							!categoryId
-								? 'border-primary bg-primary text-primary-foreground'
-								: 'border-border-subtle bg-subtle text-ink-muted hover:border-border-strong hover:text-ink'
-						)}
-					>
-						Усі категорії
-					</button>
-
-					{categories.map((category) => {
-						const isSelected = categoryId === category.id
-
+					{selectedCategories.map((category) => {
+						const customStyle = getHexBadgeStyle(category.color)
 						return (
-							<button
+							<span
 								key={category.id}
-								type="button"
-								aria-pressed={isSelected}
-								onClick={() => onSelectCategory(category.id)}
+								style={customStyle}
 								className={cn(
-									'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-									isSelected
-										? 'border-primary bg-primary text-primary-foreground'
-										: 'border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink'
+									'inline-flex items-center gap-1.5 rounded-full border py-1 pr-2 pl-3 text-xs font-semibold',
+									!customStyle &&
+										'border-primary/25 bg-primary-soft text-primary'
 								)}
 							>
-								{category.color ? (
-									<span
-										aria-hidden="true"
-										className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 dark:border-white/25"
-										style={{ backgroundColor: category.color }}
-									/>
-								) : null}
 								<span>{category.name}</span>
-							</button>
+								<button
+									type="button"
+									onClick={() => onRemoveCategory(category.id)}
+									aria-label={`Прибрати категорію ${category.name}`}
+									className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:bg-white/15"
+								>
+									<X
+										aria-hidden="true"
+										className="h-3 w-3"
+									/>
+								</button>
+							</span>
 						)
 					})}
-				</div>
 
-				{hasAnyActiveFilter ? (
+					<button
+						type="button"
+						onClick={onClearCategories}
+						className="cursor-pointer px-1.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:text-primary focus:outline-none focus-visible:underline"
+					>
+						Очистити категорії
+					</button>
+				</div>
+			) : null}
+
+			{hasAnyActiveFilter ? (
+				<div className="flex items-center justify-end border-t border-border-subtle pt-3">
 					<Button
 						variant="ghost"
 						size="sm"
@@ -174,8 +193,8 @@ function ServicesFilters({
 					>
 						Скинути фільтри
 					</Button>
-				) : null}
-			</div>
+				</div>
+			) : null}
 		</Card>
 	)
 }

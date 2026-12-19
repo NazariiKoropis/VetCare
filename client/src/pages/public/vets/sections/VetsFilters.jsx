@@ -6,9 +6,9 @@ import { cn } from '@utils/cn.js'
 import { getHexBadgeStyle } from '@utils/color-badge.js'
 
 // Components
-import TagMultiSelect from '@components/vets/TagMultiSelect.jsx'
 import Card from '@ui/Card.jsx'
 import Input from '@ui/Input.jsx'
+import MultiSelect from '@ui/MultiSelect.jsx'
 import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Select from '@ui/Select.jsx'
 
@@ -71,11 +71,19 @@ function VetsFilters({
 					</div>
 
 					<div className="lg:col-span-3">
-						<TagMultiSelect
-							tags={tags}
+						<MultiSelect
+							options={tags}
 							selectedIds={selectedTagIds}
 							onChange={onTagIdsChange}
 							isLoading={isTagsPending}
+							placeholder="Усі теги"
+							selectedLabel={(count) => `Теги (${count})`}
+							searchPlaceholder="Пошук тегів..."
+							loadingText="Завантаження тегів..."
+							emptyText="Список тегів порожній"
+							notFoundText="Теги не знайдено"
+							ariaLabel="Фільтр за тегами"
+							listboxLabel="Список тегів спеціалізацій"
 						/>
 					</div>
 

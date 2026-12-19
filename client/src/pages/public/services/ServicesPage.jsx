@@ -79,7 +79,22 @@ function ServicesPage() {
 	const isStaffUser = userRole === ROLES.VET || userRole === ROLES.ADMIN
 
 	const urlSearch = searchParams.get('search') || ''
-	const categoryId = searchParams.get('categoryId') || ''
+	const rawCategoryParams = [
+		...searchParams.getAll('categoryIds'),
+		...searchParams.getAll('categoryId'),
+	]
+	const selectedCategoryIds = [
+		...new Set(
+			rawCategoryParams
+				.flatMap((value) => value.split(','))
+				.map((value) => value.trim())
+				.filter(Boolean)
+		),
+	]
+	const categoryIdsParam =
+		selectedCategoryIds.length > 0
+			? [...selectedCategoryIds].sort().join(',')
+			: undefined
 	const urlMinPriceRaw = searchParams.get('minPrice') || ''
 	const urlMaxPriceRaw = searchParams.get('maxPrice') || ''
 	const rawSortBy = searchParams.get('sortBy') || DEFAULT_SORT_BY
@@ -178,12 +193,13 @@ function ServicesPage() {
 		urlSearch,
 	])
 
-	const { data: categoriesResponse } = useServiceCategories({
-		page: 1,
-		limit: 100,
-		sortBy: 'name',
-		sortOrder: 'asc',
-	})
+	const { data: categoriesResponse, isPending: isCategoriesPending } =
+		useServiceCategories({
+			page: 1,
+			limit: 100,
+			sortBy: 'name',
+			sortOrder: 'asc',
+		})
 
 	const {
 		data: servicesResponse,
@@ -198,7 +214,7 @@ function ServicesPage() {
 			page,
 			limit,
 			search: urlSearch || undefined,
-			categoryId: categoryId || undefined,
+			categoryIds: categoryIdsParam,
 			minPrice: hasPriceError ? undefined : urlMinParsed.value,
 			maxPrice: hasPriceError ? undefined : urlMaxParsed.value,
 			sortBy,
@@ -210,6 +226,10 @@ function ServicesPage() {
 	)
 
 	const categories = categoriesResponse?.data?.serviceCategories ?? []
+	const categoriesById = new Map(categories.map((cat) => [cat.id, cat]))
+	const selectedCategories = selectedCategoryIds
+		.map((id) => categoriesById.get(id))
+		.filter(Boolean)
 	const services = servicesResponse?.data?.services ?? []
 	const pagination = servicesResponse?.data?.pagination ?? {
 		page: 1,
@@ -223,7 +243,7 @@ function ServicesPage() {
 	const hasAnyActiveFilter = Boolean(
 		searchInput.trim() ||
 			urlSearch ||
-			categoryId ||
+			selectedCategoryIds.length > 0 ||
 			minPriceInput.trim() ||
 			maxPriceInput.trim() ||
 			urlMinPriceRaw ||
@@ -231,17 +251,29 @@ function ServicesPage() {
 			isNonDefaultSort
 	)
 
-	const handleSelectCategory = (nextCategoryId) => {
+	const handleCategoryIdsChange = (nextCategoryIds) => {
+		const uniqueIds = [...new Set(nextCategoryIds.filter(Boolean))]
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
-			if (nextCategoryId) {
-				next.set('categoryId', nextCategoryId)
+			next.delete('categoryId')
+			if (uniqueIds.length > 0) {
+				next.set('categoryIds', uniqueIds.join(','))
 			} else {
-				next.delete('categoryId')
+				next.delete('categoryIds')
 			}
 			next.set('page', '1')
 			return next
 		})
+	}
+
+	const handleRemoveCategory = (idToRemove) => {
+		handleCategoryIdsChange(
+			selectedCategoryIds.filter((id) => id !== idToRemove)
+		)
+	}
+
+	const handleClearCategories = () => {
+		handleCategoryIdsChange([])
 	}
 
 	const handleSortChange = (event) => {
@@ -320,8 +352,12 @@ function ServicesPage() {
 					sortOptions={SORT_OPTIONS}
 					onSortChange={handleSortChange}
 					categories={categories}
-					categoryId={categoryId}
-					onSelectCategory={handleSelectCategory}
+					isCategoriesPending={isCategoriesPending}
+					selectedCategoryIds={selectedCategoryIds}
+					selectedCategories={selectedCategories}
+					onCategoryIdsChange={handleCategoryIdsChange}
+					onRemoveCategory={handleRemoveCategory}
+					onClearCategories={handleClearCategories}
 					hasAnyActiveFilter={hasAnyActiveFilter}
 					onResetFilters={handleResetFilters}
 				/>

@@ -6,10 +6,21 @@ import { Check, ChevronDown, Search, Tag, X } from 'lucide-react'
 import { cn } from '@utils/cn.js'
 import { isValidHexColor } from '@utils/color-badge.js'
 
-function TagMultiSelect({
-	tags = [],
+const getOptionLabel = (option) => option?.name ?? option?.label ?? ''
+
+function MultiSelect({
+	options = [],
 	selectedIds = [],
 	onChange,
+	placeholder = 'Усі елементи',
+	selectedLabel = (count) => `Обрано (${count})`,
+	searchPlaceholder = 'Пошук...',
+	loadingText = 'Завантаження...',
+	emptyText = 'Список порожній',
+	notFoundText = 'Нічого не знайдено',
+	ariaLabel = 'Фільтр за списком',
+	listboxLabel = 'Список опцій',
+	icon: Icon = Tag,
 	isLoading = false,
 	disabled = false,
 	className,
@@ -57,13 +68,13 @@ function TagMultiSelect({
 
 	const selectedSet = new Set(selectedIds)
 	const normalizedQuery = searchQuery.trim().toLowerCase()
-	const filteredTags = normalizedQuery
-		? tags.filter((tag) =>
-				String(tag?.name || '')
+	const filteredOptions = normalizedQuery
+		? options.filter((option) =>
+				String(getOptionLabel(option))
 					.toLowerCase()
 					.includes(normalizedQuery)
 			)
-		: tags
+		: options
 
 	const toggleDropdown = () => {
 		if (disabled) return
@@ -75,21 +86,25 @@ function TagMultiSelect({
 		setIsOpen(true)
 	}
 
-	const handleToggleTag = (tagId) => {
-		if (!tagId || !onChange) return
-		if (selectedSet.has(tagId)) {
-			onChange(selectedIds.filter((id) => id !== tagId))
+	const handleToggleOption = (optionId) => {
+		if (!optionId || !onChange) return
+		if (selectedSet.has(optionId)) {
+			onChange(selectedIds.filter((id) => id !== optionId))
 			return
 		}
-		onChange([...selectedIds, tagId])
+		onChange([...selectedIds, optionId])
 	}
 
 	const handleClearAll = () => {
 		onChange?.([])
 	}
 
-	const triggerLabel =
-		selectedIds.length > 0 ? `Теги (${selectedIds.length})` : 'Усі теги'
+	const triggerText =
+		selectedIds.length > 0
+			? typeof selectedLabel === 'function'
+				? selectedLabel(selectedIds.length)
+				: `${selectedLabel} (${selectedIds.length})`
+			: placeholder
 
 	return (
 		<div
@@ -103,7 +118,7 @@ function TagMultiSelect({
 				aria-haspopup="listbox"
 				aria-expanded={isOpen}
 				aria-controls={listboxId}
-				aria-label="Фільтр за тегами"
+				aria-label={ariaLabel}
 				onClick={toggleDropdown}
 				className={cn(
 					'flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-surface px-3.5 text-sm transition duration-150 focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-65',
@@ -113,20 +128,22 @@ function TagMultiSelect({
 				)}
 			>
 				<span className="flex min-w-0 items-center gap-2">
-					<Tag
-						aria-hidden="true"
-						className={cn(
-							'h-4 w-4 shrink-0',
-							selectedIds.length > 0 ? 'text-primary' : 'text-ink-faint'
-						)}
-					/>
+					{Icon ? (
+						<Icon
+							aria-hidden="true"
+							className={cn(
+								'h-4 w-4 shrink-0',
+								selectedIds.length > 0 ? 'text-primary' : 'text-ink-faint'
+							)}
+						/>
+					) : null}
 					<span
 						className={cn(
 							'truncate tabular-nums',
 							selectedIds.length > 0 ? 'font-semibold text-ink' : 'text-ink'
 						)}
 					>
-						{triggerLabel}
+						{triggerText}
 					</span>
 				</span>
 
@@ -152,15 +169,15 @@ function TagMultiSelect({
 								type="text"
 								value={searchQuery}
 								onChange={(event) => setSearchQuery(event.target.value)}
-								placeholder="Пошук тегів..."
-								aria-label="Пошук тегів"
+								placeholder={searchPlaceholder}
+								aria-label={searchPlaceholder}
 								className="h-9 w-full rounded-xl border border-border-subtle bg-surface pr-8 pl-8 text-sm text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							/>
 							{searchQuery ? (
 								<button
 									type="button"
 									onClick={() => setSearchQuery('')}
-									aria-label="Очистити пошук тегів"
+									aria-label="Очистити пошук"
 									className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
 								>
 									<X
@@ -176,30 +193,31 @@ function TagMultiSelect({
 						id={listboxId}
 						role="listbox"
 						aria-multiselectable="true"
-						aria-label="Список тегів спеціалізацій"
+						aria-label={listboxLabel}
 						className="max-h-60 overflow-y-auto p-1.5"
 					>
-						{isLoading && tags.length === 0 ? (
+						{isLoading && options.length === 0 ? (
 							<p className="px-3 py-4 text-center text-xs text-ink-muted">
-								Завантаження тегів...
+								{loadingText}
 							</p>
-						) : filteredTags.length === 0 ? (
+						) : filteredOptions.length === 0 ? (
 							<p className="px-3 py-4 text-center text-xs text-ink-muted">
-								{tags.length === 0 ? 'Список тегів порожній' : 'Теги не знайдено'}
+								{options.length === 0 ? emptyText : notFoundText}
 							</p>
 						) : (
 							<div className="space-y-0.5">
-								{filteredTags.map((tag) => {
-									const isSelected = selectedSet.has(tag.id)
-									const hasHex = isValidHexColor(tag.color)
+								{filteredOptions.map((option) => {
+									const isSelected = selectedSet.has(option.id)
+									const hasHex = isValidHexColor(option.color)
+									const label = getOptionLabel(option)
 
 									return (
 										<button
-											key={tag.id}
+											key={option.id}
 											type="button"
 											role="option"
 											aria-selected={isSelected}
-											onClick={() => handleToggleTag(tag.id)}
+											onClick={() => handleToggleOption(option.id)}
 											className={cn(
 												'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
 												isSelected
@@ -225,12 +243,12 @@ function TagMultiSelect({
 													'h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 dark:border-white/25',
 													!hasHex && 'bg-primary'
 												)}
-												style={hasHex ? { backgroundColor: tag.color } : undefined}
+												style={
+													hasHex ? { backgroundColor: option.color } : undefined
+												}
 											/>
 
-											<span className="min-w-0 flex-1 truncate">
-												{tag.name}
-											</span>
+											<span className="min-w-0 flex-1 truncate">{label}</span>
 										</button>
 									)
 								})}
@@ -258,4 +276,4 @@ function TagMultiSelect({
 	)
 }
 
-export default TagMultiSelect
+export default MultiSelect

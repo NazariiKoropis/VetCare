@@ -15,3 +15,11 @@ const PET_GENDER_LABELS = {
 }
 
 export { GENDER, GENDER_VALUES, PET_GENDER, PET_GENDER_LABELS }
+
+export {
+	PET_SPECIES_CODES,
+	PET_SPECIES_THEMES,
+	DEFAULT_PET_SPECIES_THEME,
+	getPetSpeciesTheme,
+	getPetSpeciesThemeProps,
+} from '@constants/pet-species-themes.js'

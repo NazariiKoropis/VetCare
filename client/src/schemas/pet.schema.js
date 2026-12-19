@@ -6,6 +6,7 @@ import {
 	optionalPastDateField,
 	optionalTextField,
 	preprocessOptionalNumber,
+	uuidField,
 } from '@schemas/common.schema.js'
 
 // Constants, config & utils
@@ -18,11 +19,7 @@ const basePetFields = {
 		.min(2, { message: 'Кличка має містити щонайменше 2 символи' })
 		.max(50, { message: 'Кличка не може перевищувати 50 символів' }),
 
-	species: z
-		.string({ message: 'Вид тварини є обовʼязковим' })
-		.trim()
-		.min(2, { message: 'Вид тварини має містити щонайменше 2 символи' })
-		.max(50, { message: 'Вид тварини не може перевищувати 50 символів' }),
+	speciesId: uuidField('Вид тварини'),
 
 	breed: optionalTextField({
 		maxLength: 50,

@@ -13,6 +13,11 @@ export {
 	GENDER_VALUES,
 	PET_GENDER,
 	PET_GENDER_LABELS,
+	PET_SPECIES_CODES,
+	PET_SPECIES_THEMES,
+	DEFAULT_PET_SPECIES_THEME,
+	getPetSpeciesTheme,
+	getPetSpeciesThemeProps,
 } from '@constants/pets.js'
 
 export {

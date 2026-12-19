@@ -4,6 +4,7 @@ const ROUTES = {
 	ABOUT_US: '/about-us',
 	VETS: '/vets',
 	VET_DETAIL: '/vets/:id',
+	PLAYGROUND: '/playground',
 	LOGIN: '/login',
 	REGISTER: '/register',
 

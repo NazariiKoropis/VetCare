@@ -36,7 +36,7 @@ class ServicesService {
 	}
 
 	async getAll(query = {}) {
-		const { search, categoryId, minPrice, maxPrice, sortBy, sortOrder, page, limit } = query
+		const { search, categoryId, categoryIds, minPrice, maxPrice, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = {}
@@ -48,8 +48,18 @@ class ServicesService {
 			]
 		}
 
-		if (categoryId) {
-			where.categoryId = categoryId
+		const resolvedCategoryIds = [
+			...new Set([
+				...(categoryId ? [categoryId] : []),
+				...(Array.isArray(categoryIds) ? categoryIds : [])
+			])
+		]
+
+		if (resolvedCategoryIds.length > 0) {
+			where.categoryId =
+				resolvedCategoryIds.length === 1
+					? resolvedCategoryIds[0]
+					: { in: resolvedCategoryIds }
 		}
 
 		if (minPrice !== undefined || maxPrice !== undefined) {

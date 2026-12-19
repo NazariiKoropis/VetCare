@@ -40,11 +40,22 @@ const createSchema = z.object({
 
 const updateSchema = z.object(baseServiceFields).partial()
 
+const categoryIdsQueryField = z.preprocess((val) => {
+	if (val === undefined || val === null || val === '') return undefined
+	const rawList = Array.isArray(val) ? val : [val]
+	const normalized = rawList
+		.flatMap((item) => String(item).split(','))
+		.map((item) => item.trim())
+		.filter(Boolean)
+	return normalized.length > 0 ? [...new Set(normalized)] : undefined
+}, z.array(uuidField('Category ID')).optional())
+
 const servicesQuerySchema = createListQuerySchema({
 	sortFields: ['title', 'price', 'durationMinutes', 'category'],
 	filters: {
 		search: searchField,
 		categoryId: uuidField('Category ID').optional(),
+		categoryIds: categoryIdsQueryField,
 		minPrice: z.coerce
 			.number({ message: 'Minimum price must be a number' })
 			.nonnegative('Minimum price cannot be negative')

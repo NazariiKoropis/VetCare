@@ -22,6 +22,43 @@ const SEED_SERVICE_CATEGORIES = [
 	{ name: 'Surgery', color: '#B85C38' }
 ]
 
+const SEED_PET_SPECIES = [
+	{ code: 'cat', name: 'Кіт' },
+	{ code: 'dog', name: 'Собака' },
+	{ code: 'rabbit', name: 'Кролик' },
+	{ code: 'bird', name: 'Птах' },
+	{ code: 'hamster', name: 'Хомʼяк' },
+	{ code: 'guinea-pig', name: 'Морська свинка' },
+	{ code: 'ferret', name: 'Тхір' },
+	{ code: 'turtle', name: 'Черепаха' },
+	{ code: 'reptile', name: 'Рептилія' },
+	{ code: 'fish', name: 'Риба' },
+	{ code: 'other', name: 'Інше' }
+]
+
+const SEED_PETS = [
+	{
+		name: 'Міло',
+		speciesCode: 'cat',
+		breed: 'Британська короткошерста',
+		gender: Gender.MALE,
+		birthDate: new Date('2022-05-14T00:00:00.000Z'),
+		weight: 4.8,
+		microchipNumber: '981020000000001',
+		additionalData: 'Спокійний під час огляду.'
+	},
+	{
+		name: 'Рекс',
+		speciesCode: 'dog',
+		breed: 'Золотистий ретривер',
+		gender: Gender.MALE,
+		birthDate: new Date('2021-08-03T00:00:00.000Z'),
+		weight: 31.5,
+		microchipNumber: '981020000000002',
+		additionalData: 'Любить ласощі після вакцинації.'
+	}
+]
+
 const SEED_SERVICES = [
 	{
 		title: 'General Veterinary Consultation',
@@ -143,10 +180,13 @@ const seed = async () => {
 	const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@vetcare.com').trim().toLowerCase()
 	const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!'
 	const vetPassword = process.env.SEED_VET_PASSWORD || 'VetPass123!'
+	const clientEmail = (process.env.SEED_CLIENT_EMAIL || 'client@vetcare.com').trim().toLowerCase()
+	const clientPassword = process.env.SEED_CLIENT_PASSWORD || 'Client123!'
 
-	const [adminPasswordHash, vetPasswordHash] = await Promise.all([
+	const [adminPasswordHash, vetPasswordHash, clientPasswordHash] = await Promise.all([
 		argon2.hash(adminPassword),
-		argon2.hash(vetPassword)
+		argon2.hash(vetPassword),
+		argon2.hash(clientPassword)
 	])
 
 	// 1. First ADMIN user (idempotent upsert)
@@ -189,6 +229,18 @@ const seed = async () => {
 		)
 	)
 	const categoriesByName = new Map(categoryRecords.map((c) => [c.name.toLowerCase(), c]))
+
+	// 2c. Base Pet Species (idempotent upsert by unique code)
+	const petSpeciesRecords = await Promise.all(
+		SEED_PET_SPECIES.map((item) =>
+			prisma.petSpecies.upsert({
+				where: { code: item.code },
+				update: { name: item.name },
+				create: item
+			})
+		)
+	)
+	const petSpeciesByCode = new Map(petSpeciesRecords.map((s) => [s.code, s]))
 
 	// 3. Base Services (idempotent check by case-insensitive title)
 	const serviceRecords = []
@@ -303,8 +355,56 @@ const seed = async () => {
 		}
 	}
 
+	// 5. Sample CLIENT user and pets (idempotent upsert by email and microchipNumber)
+	const clientUser = await prisma.user.upsert({
+		where: { email: clientEmail },
+		update: {
+			role: Role.CLIENT
+		},
+		create: {
+			email: clientEmail,
+			passwordHash: clientPasswordHash,
+			firstName: process.env.SEED_CLIENT_FIRST_NAME || 'Олена',
+			lastName: process.env.SEED_CLIENT_LAST_NAME || 'Мельник',
+			phone: '+380679990001',
+			gender: Gender.FEMALE,
+			role: Role.CLIENT
+		}
+	})
+
+	for (const petDef of SEED_PETS) {
+		const matchedSpecies = petSpeciesByCode.get(petDef.speciesCode)
+		if (!matchedSpecies) {
+			throw new Error(`Seed pet species "${petDef.speciesCode}" not found in SEED_PET_SPECIES`)
+		}
+
+		await prisma.pet.upsert({
+			where: { microchipNumber: petDef.microchipNumber },
+			update: {
+				name: petDef.name,
+				speciesId: matchedSpecies.id,
+				breed: petDef.breed,
+				gender: petDef.gender,
+				birthDate: petDef.birthDate,
+				weight: petDef.weight,
+				additionalData: petDef.additionalData
+			},
+			create: {
+				ownerId: clientUser.id,
+				name: petDef.name,
+				speciesId: matchedSpecies.id,
+				breed: petDef.breed,
+				gender: petDef.gender,
+				birthDate: petDef.birthDate,
+				weight: petDef.weight,
+				microchipNumber: petDef.microchipNumber,
+				additionalData: petDef.additionalData
+			}
+		})
+	}
+
 	console.log(
-		`✅ Seed completed: 1 ADMIN (${adminEmail}), ${tagRecords.length} tags, ${categoryRecords.length} service categories, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
+		`✅ Seed completed: 1 ADMIN (${adminEmail}), 1 CLIENT (${clientEmail}), ${tagRecords.length} tags, ${categoryRecords.length} service categories, ${petSpeciesRecords.length} pet species, ${SEED_PETS.length} pets, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
 	)
 }
 

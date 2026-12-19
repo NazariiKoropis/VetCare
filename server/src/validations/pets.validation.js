@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Gender } from '@prisma/client'
-import { searchField, createListQuerySchema } from '#validations/common.validation.js'
+import { uuidField, searchField, createListQuerySchema } from '#validations/common.validation.js'
 
 const basePetFields = {
 	name: z
@@ -9,11 +9,7 @@ const basePetFields = {
 		.min(2, 'The name must contain at least 2 characters')
 		.max(50, 'The name must not exceed 50 characters'),
 
-	species: z
-		.string({ message: 'Species is required' })
-		.trim()
-		.min(2, 'Species must contain at least 2 characters')
-		.max(50, 'Species must not exceed 50 characters'),
+	speciesId: uuidField('Species ID'),
 
 	breed: z
 		.string()
@@ -66,10 +62,10 @@ const createSchema = z.object(basePetFields)
 const updateSchema = z.object(basePetFields).partial()
 
 const petsQuerySchema = createListQuerySchema({
-	sortFields: ['name', 'birthDate', 'weight'],
+	sortFields: ['name', 'birthDate', 'weight', 'species'],
 	filters: {
 		search: searchField,
-		species: z.string().trim().min(1).max(50).optional(),
+		speciesId: uuidField('Species ID').optional(),
 		gender: z
 			.enum(Gender, {
 				message: 'Invalid gender value (must be MALE, FEMALE, or OTHER)'

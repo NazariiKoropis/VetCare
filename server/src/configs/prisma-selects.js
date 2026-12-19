@@ -42,10 +42,19 @@ const serviceBasicSelect = {
 	}
 }
 
+const petSpeciesSelect = {
+	id: true,
+	code: true,
+	name: true
+}
+
 const petBasicSelect = {
 	id: true,
 	name: true,
-	species: true,
+	speciesId: true,
+	species: {
+		select: petSpeciesSelect
+	},
 	breed: true,
 	photoUrl: true,
 	ownerId: true,
@@ -78,5 +87,6 @@ export {
 	vetBasicSelect,
 	serviceCategorySelect,
 	serviceBasicSelect,
+	petSpeciesSelect,
 	petBasicSelect
 }

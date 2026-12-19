@@ -1,5 +1,10 @@
 import { prisma } from '#configs/prisma.js'
-import { ownerContactSelect, vetBasicSelect, serviceBasicSelect } from '#configs/prisma-selects.js'
+import {
+	ownerContactSelect,
+	vetBasicSelect,
+	serviceBasicSelect,
+	petSpeciesSelect
+} from '#configs/prisma-selects.js'
 import ApiError from '#utils/api-error.js'
 import { assertOwnerOrStaff } from '#utils/access-control.js'
 import { removeFile } from '#utils/remove-file.js'
@@ -13,14 +18,32 @@ import {
 const PET_SORT_MAP = {
 	name: (dir) => ({ name: dir }),
 	birthDate: (dir) => ({ birthDate: dir }),
-	weight: (dir) => ({ weight: dir })
+	weight: (dir) => ({ weight: dir }),
+	species: (dir) => ({ species: { name: dir } })
 }
 
 const DEFAULT_PET_ORDER_BY = { name: 'asc' }
 
+const petIncludeSpecies = {
+	species: {
+		select: petSpeciesSelect
+	}
+}
+
 class PetsService {
+	async #ensureSpeciesExists(speciesId) {
+		const species = await prisma.petSpecies.findUnique({
+			where: { id: speciesId },
+			select: { id: true }
+		})
+
+		if (!species) {
+			throw ApiError.notFound('Pet species not found')
+		}
+	}
+
 	async getAllMyPets(ownerId, query = {}) {
-		const { search, species, gender, sortBy, sortOrder, page, limit } = query
+		const { search, speciesId, gender, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = { ownerId }
@@ -32,8 +55,8 @@ class PetsService {
 			]
 		}
 
-		if (species) {
-			where.species = { equals: species, mode: 'insensitive' }
+		if (speciesId) {
+			where.speciesId = speciesId
 		}
 
 		if (gender) {
@@ -45,6 +68,7 @@ class PetsService {
 		const [pets, total] = await Promise.all([
 			prisma.pet.findMany({
 				where,
+				include: petIncludeSpecies,
 				orderBy,
 				skip,
 				take
@@ -62,6 +86,9 @@ class PetsService {
 		const pet = await prisma.pet.findUnique({
 			where: { id },
 			include: {
+				species: {
+					select: petSpeciesSelect
+				},
 				owner: {
 					select: ownerContactSelect
 				},
@@ -99,7 +126,9 @@ class PetsService {
 	}
 
 	async create(ownerId, petData, photoFile = null) {
-		const { name, species, breed, gender, birthDate, weight, microchipNumber, additionalData } = petData
+		const { name, speciesId, breed, gender, birthDate, weight, microchipNumber, additionalData } = petData
+
+		await this.#ensureSpeciesExists(speciesId)
 
 		const photoUrl = photoFile ? `/uploads/pets/${photoFile.filename}` : null
 
@@ -107,7 +136,7 @@ class PetsService {
 			data: {
 				ownerId,
 				name,
-				species,
+				speciesId,
 				breed: breed || null,
 				gender,
 				birthDate: birthDate ?? null,
@@ -115,7 +144,8 @@ class PetsService {
 				microchipNumber: microchipNumber || null,
 				photoUrl,
 				additionalData: additionalData || null
-			}
+			},
+			include: petIncludeSpecies
 		})
 	}
 
@@ -131,6 +161,11 @@ class PetsService {
 		assertOwnerOrStaff(pet.ownerId, requestingUser, 'pet profile')
 
 		const { birthDate, ...rest } = petData
+
+		if (rest.speciesId !== undefined) {
+			await this.#ensureSpeciesExists(rest.speciesId)
+		}
+
 		const newPhotoUrl = photoFile ? `/uploads/pets/${photoFile.filename}` : undefined
 
 		const updatedPet = await prisma.pet.update({
@@ -141,7 +176,8 @@ class PetsService {
 				...(birthDate !== undefined && {
 					birthDate: birthDate ?? null
 				})
-			}
+			},
+			include: petIncludeSpecies
 		})
 
 		if (newPhotoUrl && pet.photoUrl) {

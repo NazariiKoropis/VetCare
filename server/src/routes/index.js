@@ -4,6 +4,7 @@ import UsersRouter from '#routes/users.router.js'
 import TagsRouter from '#routes/tags.router.js'
 import ServiceCategoriesRouter from '#routes/service-categories.router.js'
 import ServicesRouter from '#routes/services.router.js'
+import PetSpeciesRouter from '#routes/pet-species.router.js'
 import PetsRouter from '#routes/pets.router.js'
 import VetsRouter from '#routes/vets.router.js'
 import SchedulesRouter from '#routes/schedules.router.js'
@@ -18,6 +19,7 @@ router.use('/users', UsersRouter)
 router.use('/tags', TagsRouter)
 router.use('/service-categories', ServiceCategoriesRouter)
 router.use('/services', ServicesRouter)
+router.use('/pet-species', PetSpeciesRouter)
 router.use('/pets', PetsRouter)
 router.use('/vets', VetsRouter)
 router.use('/schedules', SchedulesRouter)

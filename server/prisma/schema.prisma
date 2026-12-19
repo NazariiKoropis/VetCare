@@ -106,11 +106,21 @@ model VetTag {
   @@map("vet_tags")
 }
 
+model PetSpecies {
+  id   String @id @default(uuid())
+  code String @unique
+  name String @unique
+
+  pets Pet[]
+
+  @@map("pet_species")
+}
+
 model Pet {
   id              String    @id @default(uuid())
   ownerId         String
   name            String
-  species         String    // Cat, Dog, Bird, etc.
+  speciesId       String    @map("species_id")
   breed           String?
   gender          Gender
   birthDate       DateTime?
@@ -119,6 +129,7 @@ model Pet {
   microchipNumber String?   @unique
   additionalData  String?   // Notes, allergies, behavioral quirks
 
+  species        PetSpecies      @relation(fields: [speciesId], references: [id], onDelete: Restrict)
   owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   appointments   Appointment[]
   medicalRecords MedicalRecord[]

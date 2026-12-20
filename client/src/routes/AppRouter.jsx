@@ -17,6 +17,7 @@ import AdminUsersPage from '@pages/admin/users/AdminUsersPage.jsx'
 import AdminVetsPage from '@pages/admin/vets/AdminVetsPage.jsx'
 import LoginPage from '@pages/auth/LoginPage.jsx'
 import RegisterPage from '@pages/auth/RegisterPage.jsx'
+import SecuritySettingsPage from '@pages/auth/SecuritySettingsPage.jsx'
 import MyAppointmentsPage from '@pages/client/appointments/MyAppointmentsPage.jsx'
 import BookingPage from '@pages/client/booking/BookingPage.jsx'
 import ClientDashboardPage from '@pages/client/dashboard/ClientDashboardPage.jsx'
@@ -75,6 +76,22 @@ function AppRouter() {
 						<Route
 							path={ROUTES.REGISTER}
 							element={<RegisterPage />}
+						/>
+					</Route>
+				</Route>
+
+				{/* Shared authenticated security route (CLIENT, VET, ADMIN) */}
+				<Route
+					element={
+						<ProtectedRoute
+							allowedRoles={[ROLES.CLIENT, ROLES.VET, ROLES.ADMIN]}
+						/>
+					}
+				>
+					<Route element={<DashboardLayout />}>
+						<Route
+							path={ROUTES.SECURITY}
+							element={<SecuritySettingsPage />}
 						/>
 					</Route>
 				</Route>

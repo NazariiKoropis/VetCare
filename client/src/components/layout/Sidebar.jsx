@@ -1,7 +1,7 @@
 // External libraries
 import { useEffect, useId, useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ArrowLeft, Loader2, LogOut, X } from 'lucide-react'
+import { ArrowLeft, Loader2, LogOut, Shield, X } from 'lucide-react'
 
 // Constants, config & utils
 import { getSidebarNavigationByRole } from '@constants/navigation.js'
@@ -65,6 +65,25 @@ function SidebarNavList({
 			</nav>
 
 			<div className="mt-auto flex flex-col gap-1 border-t border-border-subtle pt-4">
+				<NavLink
+					to={ROUTES.SECURITY}
+					onClick={onNavigate}
+					className={({ isActive }) =>
+						cn(
+							'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
+							isActive
+								? 'bg-primary-soft font-semibold text-primary'
+								: 'font-medium text-ink-muted hover:bg-subtle hover:text-ink'
+						)
+					}
+				>
+					<Shield
+						aria-hidden="true"
+						className="h-4 w-4 shrink-0"
+					/>
+					<span className="truncate">Безпека</span>
+				</NavLink>
+
 				<Link
 					to={ROUTES.HOME}
 					onClick={onNavigate}

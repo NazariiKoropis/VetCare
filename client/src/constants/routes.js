@@ -7,6 +7,7 @@ const ROUTES = {
 	PLAYGROUND: '/playground',
 	LOGIN: '/login',
 	REGISTER: '/register',
+	SECURITY: '/security',
 
 	CLIENT: {
 		ROOT: '/client',

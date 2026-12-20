@@ -10,6 +10,9 @@ import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
 import LoginPage from '@pages/auth/LoginPage.jsx'
 import RegisterPage from '@pages/auth/RegisterPage.jsx'
+import ClientDashboardPage from '@pages/client/dashboard/ClientDashboardPage.jsx'
+import MyPetsPage from '@pages/client/pets/MyPetsPage.jsx'
+import PetDetailPage from '@pages/client/pets/PetDetailPage.jsx'
 import AboutUs from '@pages/public/about/AboutUs.jsx'
 import Home from '@pages/public/home/Home.jsx'
 import NotFoundPage from '@pages/public/NotFoundPage.jsx'
@@ -82,21 +85,15 @@ function AppRouter() {
 					>
 						<Route
 							index
-							element={
-								<RoutePlaceholder
-									title="Кабінет клієнта"
-									subtitle="Огляд записів та улюбленців"
-								/>
-							}
+							element={<ClientDashboardPage />}
 						/>
 						<Route
 							path={ROUTES.CLIENT.PETS}
-							element={
-								<RoutePlaceholder
-									title="Мої улюбленці"
-									subtitle="Керування профілями тварин"
-								/>
-							}
+							element={<MyPetsPage />}
+						/>
+						<Route
+							path={ROUTES.CLIENT.PET_DETAIL}
+							element={<PetDetailPage />}
 						/>
 						<Route
 							path={ROUTES.CLIENT.BOOKING}

@@ -58,7 +58,7 @@ const useBookingStore = create((set) => ({
 
 	setNotes: (notes) => set({ notes: notes ?? '' }),
 
-	prefillBooking: ({ service = null, vet = null, date = '' } = {}) =>
+	prefillBooking: ({ service = null, vet = null, date = '', petId = '' } = {}) =>
 		set(() => {
 			const serviceId =
 				typeof service === 'string' ? service : service?.id || ''
@@ -72,6 +72,7 @@ const useBookingStore = create((set) => ({
 				vetId,
 				vet: typeof vet === 'object' ? vet : null,
 				date: date || '',
+				petId: petId || '',
 			}
 		}),
 

@@ -35,7 +35,7 @@ const buildSpeciesTheme = ({
 	hasCursor = true,
 }) => {
 	const iconDataUri = createIconDataUri(svgMarkup, accent)
-	const patternLightCss = createPatternDataUrl(svgMarkup, accent, '0.24', '1.9')
+	const patternLightCss = createPatternDataUrl(svgMarkup, accent, '0.15', '1.8')
 	const patternDarkCss = createPatternDataUrl(
 		svgMarkup,
 		'#EEF3F0',

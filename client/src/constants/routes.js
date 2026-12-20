@@ -11,9 +11,11 @@ const ROUTES = {
 	CLIENT: {
 		ROOT: '/client',
 		PETS: '/client/pets',
+		PET_DETAIL: '/client/pets/:id',
 		BOOKING: '/client/book',
 		APPOINTMENTS: '/client/appointments',
 		MEDICAL_CARDS: '/client/medical-records',
+		MEDICAL_CARD_DETAIL: '/client/medical-records/:id',
 	},
 
 	VET: {

@@ -23,6 +23,12 @@ import NotFoundPage from '@pages/public/NotFoundPage.jsx'
 import ServicesPage from '@pages/public/services/ServicesPage.jsx'
 import VetDetailPage from '@pages/public/vets/VetDetailPage.jsx'
 import VetsPage from '@pages/public/vets/VetsPage.jsx'
+import VetAppointmentDetailPage from '@pages/vet/appointments/VetAppointmentDetailPage.jsx'
+import VetAppointmentsPage from '@pages/vet/appointments/VetAppointmentsPage.jsx'
+import VetDashboardPage from '@pages/vet/dashboard/VetDashboardPage.jsx'
+import VetPatientDetailPage from '@pages/vet/patients/VetPatientDetailPage.jsx'
+import VetPatientsPage from '@pages/vet/patients/VetPatientsPage.jsx'
+import VetSchedulePage from '@pages/vet/schedule/VetSchedulePage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
 
@@ -126,39 +132,27 @@ function AppRouter() {
 					>
 						<Route
 							index
-							element={
-								<RoutePlaceholder
-									title="Кабінет ветеринара"
-									subtitle="Робоча панель лікаря"
-								/>
-							}
+							element={<VetDashboardPage />}
 						/>
 						<Route
 							path={ROUTES.VET.SCHEDULE}
-							element={
-								<RoutePlaceholder
-									title="Мій розклад"
-									subtitle="Зміни та записи на день"
-								/>
-							}
+							element={<VetSchedulePage />}
+						/>
+						<Route
+							path={ROUTES.VET.APPOINTMENTS}
+							element={<VetAppointmentsPage />}
 						/>
 						<Route
 							path={ROUTES.VET.APPOINTMENT}
-							element={
-								<RoutePlaceholder
-									title="Прийом пацієнта"
-									subtitle="Деталі візиту та медичний висновок"
-								/>
-							}
+							element={<VetAppointmentDetailPage />}
 						/>
 						<Route
 							path={ROUTES.VET.PATIENTS}
-							element={
-								<RoutePlaceholder
-									title="Пацієнти"
-									subtitle="Медичні історії пацієнтів"
-								/>
-							}
+							element={<VetPatientsPage />}
+						/>
+						<Route
+							path={ROUTES.VET.PATIENT_DETAIL}
+							element={<VetPatientDetailPage />}
 						/>
 					</Route>
 				</Route>

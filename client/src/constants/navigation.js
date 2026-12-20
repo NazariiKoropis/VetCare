@@ -58,6 +58,11 @@ const SIDEBAR_NAVIGATION_BY_ROLE = {
 			icon: CalendarClock,
 		},
 		{
+			to: ROUTES.VET.APPOINTMENTS,
+			label: 'Прийоми',
+			icon: CalendarCheck,
+		},
+		{
 			to: ROUTES.VET.PATIENTS,
 			label: 'Пацієнти',
 			icon: Stethoscope,

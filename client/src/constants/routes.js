@@ -21,8 +21,10 @@ const ROUTES = {
 	VET: {
 		ROOT: '/vet',
 		SCHEDULE: '/vet/schedule',
+		APPOINTMENTS: '/vet/appointments',
 		APPOINTMENT: '/vet/appointments/:id',
 		PATIENTS: '/vet/patients',
+		PATIENT_DETAIL: '/vet/patients/:id',
 	},
 
 	ADMIN: {

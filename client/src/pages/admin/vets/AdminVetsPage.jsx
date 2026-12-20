@@ -17,6 +17,9 @@ import {
 import { useDebounce } from '@hooks/useDebounce.js'
 import { useDeleteVet, useVets } from '@hooks/useVets.js'
 
+// State & schemas
+import { useAuthStore } from '@store/auth.store.js'
+
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
@@ -64,6 +67,7 @@ function VetAvatar({ vet }) {
 }
 
 function AdminVetsPage() {
+	const currentUserId = useAuthStore((state) => state.user?.id)
 	const [searchInput, setSearchInput] = useState('')
 	const [page, setPage] = useState(1)
 	const [editingVet, setEditingVet] = useState(null)
@@ -96,7 +100,13 @@ function AdminVetsPage() {
 			toast.success(response?.message || 'Лікаря видалено')
 			setDeletingVet(null)
 		} catch (err) {
-			toast.error(getErrorMessage(err, 'Не вдалося видалити лікаря.'))
+			if (err?.response?.status === 409) {
+				toast.error(
+					'Неможливо видалити лікаря, який має повʼязані прийоми або медичні протоколи.'
+				)
+			} else {
+				toast.error(getErrorMessage(err, 'Не вдалося видалити лікаря.'))
+			}
 		}
 	}
 
@@ -179,6 +189,7 @@ function AdminVetsPage() {
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{vets.map((vet) => {
 						const vetId = vet.userId || vet.id
+						const isSelf = Boolean(currentUserId && vetId === currentUserId)
 						const rating = Number(vet.avgRating || vet.rating || 0)
 
 						return (
@@ -234,6 +245,12 @@ function AdminVetsPage() {
 										<Button
 											size="sm"
 											variant="ghost"
+											disabled={isSelf}
+											title={
+												isSelf
+													? 'Неможливо видалити власний акаунт'
+													: undefined
+											}
 											aria-label={`Видалити ${getVetName(vet)}`}
 											onClick={() => setDeletingVet(vet)}
 											className="text-danger hover:bg-danger-soft hover:text-danger"

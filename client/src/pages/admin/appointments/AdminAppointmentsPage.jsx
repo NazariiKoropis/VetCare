@@ -8,9 +8,11 @@ import {
 	CheckCircle2,
 	Clock,
 	Loader2,
+	PawPrint,
 	RefreshCw,
 	RotateCcw,
 	Search,
+	Stethoscope,
 	User,
 	X,
 	XCircle,
@@ -47,7 +49,7 @@ import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Pagination from '@ui/Pagination.jsx'
-import Select from '@ui/Select.jsx'
+import SearchableSelect from '@ui/SearchableSelect.jsx'
 
 const DEFAULT_PAGE_LIMIT = 12
 const PAGE_LIMIT_OPTIONS = [6, 12, 24]
@@ -92,10 +94,12 @@ function AdminAppointmentsPage() {
 	const vetOptions = (vetsResponse?.data?.vets ?? []).map((vet) => ({
 		value: vet.userId || vet.id,
 		label: getPersonName(vet.user),
+		subtitle: vet.specialization,
 	}))
 	const petOptions = (petsResponse?.data?.pets ?? []).map((pet) => ({
 		value: pet.id,
-		label: `${pet.name} (${getPersonName(pet.owner)})`,
+		label: pet.name,
+		subtitle: `${pet.species?.name || 'Тварина'} · ${getPersonName(pet.owner)}`,
 	}))
 
 	const {
@@ -262,24 +266,28 @@ function AdminAppointmentsPage() {
 						}
 					/>
 
-					<Select
-						aria-label="Фільтр за лікарем"
+					<SearchableSelect
+						ariaLabel="Фільтр за лікарем"
+						icon={Stethoscope}
+						emptyOptionLabel="Усі лікарі"
 						placeholder="Усі лікарі"
+						allowClear
+						searchPlaceholder="Пошук лікаря за імʼям..."
 						options={vetOptions}
 						value={vetFilter}
-						onChange={(event) =>
-							updateParams({ vetId: event.target.value, page: 1 })
-						}
+						onChange={(nextVetId) => updateParams({ vetId: nextVetId, page: 1 })}
 					/>
 
-					<Select
-						aria-label="Фільтр за твариною"
+					<SearchableSelect
+						ariaLabel="Фільтр за твариною"
+						icon={PawPrint}
+						emptyOptionLabel="Усі тварини"
 						placeholder="Усі тварини"
+						allowClear
+						searchPlaceholder="Пошук за кличкою або власником..."
 						options={petOptions}
 						value={petFilter}
-						onChange={(event) =>
-							updateParams({ petId: event.target.value, page: 1 })
-						}
+						onChange={(nextPetId) => updateParams({ petId: nextPetId, page: 1 })}
 					/>
 				</div>
 

@@ -22,10 +22,16 @@ const updateUserRole = async (id, payload) => {
 	return response.data
 }
 
+const deleteUser = async (id) => {
+	const response = await apiClient.delete(`/users/${encodeURIComponent(id)}`)
+	return response.data
+}
+
 const usersApi = {
 	getUsers,
 	createUser,
 	updateUserRole,
+	deleteUser,
 }
 
-export { getUsers, createUser, updateUserRole, usersApi }
+export { getUsers, createUser, updateUserRole, deleteUser, usersApi }

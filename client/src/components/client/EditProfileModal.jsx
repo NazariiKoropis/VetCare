@@ -12,7 +12,7 @@ import { useUpdateMe } from '@hooks/useAuth.js'
 import { updateProfileSchema } from '@schemas/auth.schema.js'
 
 // Constants, config & utils
-import { GENDER_VALUES, PET_GENDER_LABELS } from '@constants/pets.js'
+import { HUMAN_GENDER_OPTIONS } from '@constants/pets.js'
 import {
 	applyServerFieldErrors,
 	getErrorMessage,
@@ -23,16 +23,6 @@ import Button from '@ui/Button.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
 import Select from '@ui/Select.jsx'
-
-const GENDER_OPTIONS = GENDER_VALUES.map((value) => ({
-	value,
-	label:
-		value === 'MALE'
-			? 'Чоловіча'
-			: value === 'FEMALE'
-				? 'Жіноча'
-				: PET_GENDER_LABELS[value],
-}))
 
 const toDateInputValue = (dateValue) => {
 	if (!dateValue) return ''
@@ -138,7 +128,7 @@ function EditProfileFormBody({ user, onClose, updateMeMutation }) {
 				<Select
 					label="Стать"
 					placeholder="Не вказано"
-					options={GENDER_OPTIONS}
+					options={HUMAN_GENDER_OPTIONS}
 					error={errors.gender?.message}
 					{...register('gender')}
 				/>

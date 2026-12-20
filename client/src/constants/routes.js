@@ -33,6 +33,7 @@ const ROUTES = {
 		VETS: '/admin/vets',
 		SCHEDULES: '/admin/schedules',
 		CATALOG: '/admin/catalog',
+		REVIEWS: '/admin/reviews',
 		USERS: '/admin/users',
 	},
 }

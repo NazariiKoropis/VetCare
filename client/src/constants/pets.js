@@ -14,7 +14,25 @@ const PET_GENDER_LABELS = {
 	[PET_GENDER.OTHER]: 'Не вказано',
 }
 
-export { GENDER, GENDER_VALUES, PET_GENDER, PET_GENDER_LABELS }
+const HUMAN_GENDER_LABELS = {
+	[PET_GENDER.MALE]: 'Чоловіча',
+	[PET_GENDER.FEMALE]: 'Жіноча',
+	[PET_GENDER.OTHER]: 'Інша',
+}
+
+const HUMAN_GENDER_OPTIONS = GENDER_VALUES.map((value) => ({
+	value,
+	label: HUMAN_GENDER_LABELS[value] || value,
+}))
+
+export {
+	GENDER,
+	GENDER_VALUES,
+	PET_GENDER,
+	PET_GENDER_LABELS,
+	HUMAN_GENDER_LABELS,
+	HUMAN_GENDER_OPTIONS,
+}
 
 export {
 	PET_SPECIES_CODES,

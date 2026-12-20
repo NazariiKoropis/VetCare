@@ -11,6 +11,7 @@ import {
 	createReview,
 	deleteReview,
 	getMyReviews,
+	getReviews,
 	getVetReviews,
 	updateReview,
 } from '@api/reviews.api.js'
@@ -29,6 +30,16 @@ const invalidateReviewDependencies = (queryClient) =>
 		queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
 	])
+
+const useReviews = (params = {}, options = {}) => {
+	return useQuery({
+		queryKey: queryKeys.reviews.list(params),
+		queryFn: () => getReviews(params),
+		staleTime: REVIEWS_STALE_TIME,
+		placeholderData: keepPreviousData,
+		...options,
+	})
+}
 
 const useVetReviews = (vetId, params = {}, options = {}) => {
 	const { enabled = true, ...restOptions } = options
@@ -101,6 +112,7 @@ const useDeleteReview = (options = {}) => {
 }
 
 export {
+	useReviews,
 	useVetReviews,
 	useMyReviews,
 	useCreateReview,

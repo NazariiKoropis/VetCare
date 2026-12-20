@@ -13,6 +13,7 @@ import {
 	Pencil,
 	Plus,
 	RefreshCw,
+	Stethoscope,
 	Trash2,
 } from 'lucide-react'
 
@@ -34,7 +35,7 @@ import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-import Select from '@ui/Select.jsx'
+import SearchableSelect from '@ui/SearchableSelect.jsx'
 
 const getTodayDateString = () => {
 	try {
@@ -107,7 +108,8 @@ function AdminSchedulesPage() {
 
 	const vetOptions = vets.map((vet) => ({
 		value: vet.userId || vet.id,
-		label: `${getVetName(vet)} — ${vet.specialization}`,
+		label: getVetName(vet),
+		subtitle: vet.specialization,
 	}))
 
 	const { rangeFrom, rangeTo, datesList } = useMemo(() => {
@@ -218,15 +220,18 @@ function AdminSchedulesPage() {
 			<Card padding="md" className="space-y-4">
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
 					<div className="md:col-span-6">
-						<Select
-							aria-label="Оберіть ветеринара"
+						<SearchableSelect
+							ariaLabel="Оберіть ветеринара"
+							icon={Stethoscope}
+							isLoading={isVetsPending}
 							disabled={isVetsPending || vetOptions.length === 0}
 							placeholder={
 								isVetsPending ? 'Завантаження лікарів...' : 'Оберіть лікаря'
 							}
+							searchPlaceholder="Пошук лікаря за імʼям або спеціалізацією..."
 							options={vetOptions}
 							value={selectedVetId}
-							onChange={(e) => setSearchParams({ vetId: e.target.value })}
+							onChange={(nextVetId) => setSearchParams({ vetId: nextVetId })}
 						/>
 					</div>
 

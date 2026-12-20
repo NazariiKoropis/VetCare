@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { AlertCircle, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 // API & hooks
+import { useDebounce } from '@hooks/useDebounce.js'
 import {
 	useCreatePetSpecies,
 	useDeletePetSpecies,
@@ -34,6 +35,11 @@ import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
+import PageSizeSelect from '@ui/PageSizeSelect.jsx'
+import Pagination from '@ui/Pagination.jsx'
+
+const DEFAULT_PAGE_LIMIT = 12
+const PAGE_LIMIT_OPTIONS = [6, 12, 24]
 
 function SpeciesFormModal({ isOpen, onClose, species }) {
 	const isEdit = Boolean(species?.id)
@@ -128,19 +134,35 @@ function SpeciesFormModal({ isOpen, onClose, species }) {
 }
 
 function SpeciesTab() {
+	const [searchInput, setSearchInput] = useState('')
+	const [page, setPage] = useState(1)
+	const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT)
 	const [editingSpecies, setEditingSpecies] = useState(null)
 	const [isModalOpen, setIsModalOpen] = useState(false)
 	const [deletingSpecies, setDeletingSpecies] = useState(null)
 
-	const { data: speciesResponse, isPending } = usePetSpecies({
-		page: 1,
-		limit: 100,
+	const debouncedSearch = useDebounce(searchInput, 250)
+
+	const {
+		data: speciesResponse,
+		isPending,
+		isFetching,
+	} = usePetSpecies({
+		page,
+		limit,
+		search: debouncedSearch.trim() || undefined,
 		sortBy: 'name',
 		sortOrder: 'asc',
 	})
 
 	const deleteMutation = useDeletePetSpecies()
 	const speciesList = speciesResponse?.data?.petSpecies ?? []
+	const pagination = speciesResponse?.data?.pagination ?? {
+		page: 1,
+		limit,
+		total: 0,
+		totalPages: 1,
+	}
 
 	const handleConfirmDelete = async () => {
 		if (!deletingSpecies?.id) return
@@ -159,28 +181,67 @@ function SpeciesTab() {
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between gap-3">
-				<p className="text-sm text-ink-muted tabular-nums">
-					Усього видів: <strong className="text-ink">{speciesList.length}</strong>
-				</p>
-				<Button
-					size="sm"
-					leftIcon={<Plus className="h-4 w-4" />}
-					onClick={() => {
-						setEditingSpecies(null)
-						setIsModalOpen(true)
-					}}
-				>
-					Додати вид
-				</Button>
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div className="relative max-w-sm flex-1">
+					<Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+					<Input
+						placeholder="Пошук виду..."
+						value={searchInput}
+						onChange={(e) => {
+							setSearchInput(e.target.value)
+							setPage(1)
+						}}
+						className="pl-10 pr-9"
+					/>
+					{searchInput ? (
+						<button
+							type="button"
+							onClick={() => {
+								setSearchInput('')
+								setPage(1)
+							}}
+							aria-label="Очистити"
+							className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-ink-faint hover:text-ink"
+						>
+							<X className="h-3.5 w-3.5" />
+						</button>
+					) : null}
+				</div>
+
+				<div className="flex flex-wrap items-center gap-2.5">
+					<span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
+						Усього: <strong className="text-ink">{pagination.total}</strong>
+						{isFetching && !isPending ? (
+							<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+						) : null}
+					</span>
+					<PageSizeSelect
+						value={limit}
+						options={PAGE_LIMIT_OPTIONS}
+						onChange={(nextLimit) => {
+							setLimit(nextLimit)
+							setPage(1)
+						}}
+					/>
+					<Button
+						size="sm"
+						leftIcon={<Plus className="h-4 w-4" />}
+						onClick={() => {
+							setEditingSpecies(null)
+							setIsModalOpen(true)
+						}}
+					>
+						Додати вид
+					</Button>
+				</div>
 			</div>
 
 			{isPending ? (
 				<Card className="h-40 animate-pulse bg-subtle/60" />
 			) : speciesList.length === 0 ? (
 				<EmptyState
-					title="Видів тварин немає"
-					description="Додайте перший вид тварин до довідника."
+					title="Видів тварин не знайдено"
+					description="Додайте перший вид тварин або змініть пошуковий запит."
 				/>
 			) : (
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -223,7 +284,7 @@ function SpeciesTab() {
 									</div>
 								</div>
 
-								<div className="flex shrink-0 items-center gap-1">
+								<div className="flex shrink-0 items-center gap-0.5">
 									<Button
 										size="sm"
 										variant="ghost"
@@ -256,6 +317,13 @@ function SpeciesTab() {
 					})}
 				</div>
 			)}
+
+			<Pagination
+				page={pagination.page}
+				totalPages={pagination.totalPages}
+				onPageChange={setPage}
+				disabled={isFetching}
+			/>
 
 			{isModalOpen ? (
 				<SpeciesFormModal

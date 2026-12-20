@@ -6,6 +6,7 @@ import {
 	ClipboardList,
 	FileText,
 	LayoutDashboard,
+	MessageSquareText,
 	PawPrint,
 	Stethoscope,
 	Users,
@@ -95,6 +96,11 @@ const SIDEBAR_NAVIGATION_BY_ROLE = {
 			to: ROUTES.ADMIN.CATALOG,
 			label: 'Каталог послуг',
 			icon: ClipboardList,
+		},
+		{
+			to: ROUTES.ADMIN.REVIEWS,
+			label: 'Відгуки',
+			icon: MessageSquareText,
 		},
 		{
 			to: ROUTES.ADMIN.USERS,

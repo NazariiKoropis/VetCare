@@ -7,6 +7,7 @@ import {
 	CalendarClock,
 	CheckCircle2,
 	ClipboardList,
+	MessageSquareText,
 	RefreshCw,
 	Stethoscope,
 	Users,
@@ -45,6 +46,12 @@ const QUICK_LINKS = [
 		title: 'Каталог і довідники',
 		description: 'Послуги, категорії, теги та види тварин',
 		icon: ClipboardList,
+	},
+	{
+		to: ROUTES.ADMIN.REVIEWS,
+		title: 'Відгуки',
+		description: 'Модерація відгуків та рейтингів лікарів',
+		icon: MessageSquareText,
 	},
 	{
 		to: ROUTES.ADMIN.VETS,

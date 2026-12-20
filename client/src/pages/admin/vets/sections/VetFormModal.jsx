@@ -16,7 +16,7 @@ import { createVetSchema, updateVetSchema } from '@schemas/vet.schema.js'
 
 // Constants, config & utils
 import { IMAGE_MIME_TYPES, MAX_IMAGE_SIZE_MB } from '@constants/files.js'
-import { GENDER_VALUES, PET_GENDER_LABELS } from '@constants/pets.js'
+import { HUMAN_GENDER_OPTIONS } from '@constants/pets.js'
 import {
 	applyServerFieldErrors,
 	getErrorMessage,
@@ -30,11 +30,6 @@ import Modal from '@ui/Modal.jsx'
 import MultiSelect from '@ui/MultiSelect.jsx'
 import Select from '@ui/Select.jsx'
 import Textarea from '@ui/Textarea.jsx'
-
-const GENDER_OPTIONS = GENDER_VALUES.map((value) => ({
-	value,
-	label: PET_GENDER_LABELS[value] || value,
-}))
 
 const toDateInput = (value) => {
 	if (!value) return ''
@@ -307,7 +302,7 @@ function VetFormBody({ vet, isEdit, onClose, createMutation, updateMutation }) {
 				<Select
 					label="Стать"
 					placeholder="Не вказано"
-					options={GENDER_OPTIONS}
+					options={HUMAN_GENDER_OPTIONS}
 					error={errors.gender?.message}
 					{...register('gender')}
 				/>

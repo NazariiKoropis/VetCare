@@ -11,6 +11,7 @@ import PublicLayout from '@layout/PublicLayout.jsx'
 import AdminAppointmentsPage from '@pages/admin/appointments/AdminAppointmentsPage.jsx'
 import AdminCatalogPage from '@pages/admin/catalog/AdminCatalogPage.jsx'
 import AdminDashboardPage from '@pages/admin/dashboard/AdminDashboardPage.jsx'
+import AdminReviewsPage from '@pages/admin/reviews/AdminReviewsPage.jsx'
 import AdminSchedulesPage from '@pages/admin/schedules/AdminSchedulesPage.jsx'
 import AdminUsersPage from '@pages/admin/users/AdminUsersPage.jsx'
 import AdminVetsPage from '@pages/admin/vets/AdminVetsPage.jsx'
@@ -173,6 +174,10 @@ function AppRouter() {
 						<Route
 							path={ROUTES.ADMIN.CATALOG}
 							element={<AdminCatalogPage />}
+						/>
+						<Route
+							path={ROUTES.ADMIN.REVIEWS}
+							element={<AdminReviewsPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.USERS}

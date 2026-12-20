@@ -7,7 +7,12 @@ import {
 } from '@tanstack/react-query'
 
 // API & hooks
-import { createUser, getUsers, updateUserRole } from '@api/users.api.js'
+import {
+	createUser,
+	deleteUser,
+	getUsers,
+	updateUserRole,
+} from '@api/users.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
 
 // Constants, config & utils
@@ -61,4 +66,27 @@ const useUpdateUserRole = (options = {}) => {
 	})
 }
 
-export { useUsers, useCreateUser, useUpdateUserRole }
+const useDeleteUser = (options = {}) => {
+	const queryClient = useQueryClient()
+	const { onSuccess, ...restOptions } = options
+
+	return useMutation({
+		mutationFn: deleteUser,
+		onSuccess: async (response, variables, context) => {
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.pets.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all }),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.appointments.slots(),
+				}),
+			])
+			await onSuccess?.(response, variables, context)
+		},
+		...restOptions,
+	})
+}
+
+export { useUsers, useCreateUser, useUpdateUserRole, useDeleteUser }

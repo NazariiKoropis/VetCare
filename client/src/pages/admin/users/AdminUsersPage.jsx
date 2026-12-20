@@ -1,5 +1,6 @@
 // External libraries
 import { useState } from 'react'
+import toast from 'react-hot-toast'
 import {
 	Mail,
 	Phone,
@@ -7,13 +8,14 @@ import {
 	RefreshCw,
 	Search,
 	ShieldCheck,
+	Trash2,
 	Users,
 	X,
 } from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
-import { useUsers } from '@hooks/useUsers.js'
+import { useDeleteUser, useUsers } from '@hooks/useUsers.js'
 
 // State & schemas
 import { useAuthStore } from '@store/auth.store.js'
@@ -29,6 +31,7 @@ import UserFormModal from '@pages/admin/users/sections/UserFormModal.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
+import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import PageSizeSelect from '@ui/PageSizeSelect.jsx'
@@ -53,8 +56,27 @@ function AdminUsersPage() {
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false)
 	const [roleEditingUser, setRoleEditingUser] = useState(null)
+	const [deletingUser, setDeletingUser] = useState(null)
 
 	const debouncedSearch = useDebounce(searchInput, 250)
+	const deleteUserMutation = useDeleteUser()
+
+	const handleConfirmDelete = async () => {
+		if (!deletingUser?.id) return
+		try {
+			const response = await deleteUserMutation.mutateAsync(deletingUser.id)
+			toast.success(response?.message || 'Користувача видалено')
+			setDeletingUser(null)
+		} catch (err) {
+			if (err?.response?.status === 409) {
+				toast.error(
+					'Неможливо видалити користувача, який має повʼязані записи на прийом або медичні картки.'
+				)
+			} else {
+				toast.error(getErrorMessage(err, 'Не вдалося видалити користувача.'))
+			}
+		}
+	}
 
 	const {
 		data: usersResponse,
@@ -243,20 +265,38 @@ function AdminUsersPage() {
 										</span>
 									</div>
 
-									<Button
-										size="sm"
-										variant="outline"
-										disabled={isSelf}
-										title={
-											isSelf
-												? 'Неможливо змінити власну роль'
-												: undefined
-										}
-										leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
-										onClick={() => setRoleEditingUser(user)}
-									>
-										Змінити роль
-									</Button>
+									<div className="flex items-center gap-1">
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={isSelf}
+											title={
+												isSelf
+													? 'Неможливо змінити власну роль'
+													: undefined
+											}
+											leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+											onClick={() => setRoleEditingUser(user)}
+										>
+											Змінити роль
+										</Button>
+
+										<Button
+											size="sm"
+											variant="ghost"
+											disabled={isSelf}
+											title={
+												isSelf
+													? 'Неможливо видалити власний акаунт'
+													: undefined
+											}
+											aria-label={`Видалити ${fullName}`}
+											onClick={() => setDeletingUser(user)}
+											className="text-danger hover:bg-danger-soft hover:text-danger"
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
+									</div>
 								</div>
 							</Card>
 						)
@@ -279,6 +319,24 @@ function AdminUsersPage() {
 				isOpen={Boolean(roleEditingUser)}
 				onClose={() => setRoleEditingUser(null)}
 				user={roleEditingUser}
+			/>
+
+			<ConfirmModal
+				isOpen={Boolean(deletingUser)}
+				onClose={() => setDeletingUser(null)}
+				onConfirm={handleConfirmDelete}
+				title="Видалити користувача?"
+				description={`Ви впевнені, що хочете видалити акаунт «${
+					deletingUser
+						? [deletingUser.firstName, deletingUser.lastName]
+								.filter(Boolean)
+								.join(' ')
+								.trim() || deletingUser.email
+						: ''
+				}»?`}
+				confirmText="Видалити"
+				danger
+				loading={deleteUserMutation.isPending}
 			/>
 		</div>
 	)

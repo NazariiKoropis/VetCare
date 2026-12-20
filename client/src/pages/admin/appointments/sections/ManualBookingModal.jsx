@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { AlertCircle, Clock } from 'lucide-react'
+import { AlertCircle, Clock, PawPrint, Stethoscope } from 'lucide-react'
 
 // API & hooks
 import { queryKeys } from '@hooks/query-keys.js'
@@ -32,6 +32,7 @@ import {
 import Button from '@ui/Button.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
+import SearchableSelect from '@ui/SearchableSelect.jsx'
 import Select from '@ui/Select.jsx'
 import Textarea from '@ui/Textarea.jsx'
 
@@ -77,6 +78,7 @@ function ManualBookingBody({ onClose, createMutation }) {
 		},
 	})
 
+	const selectedPetId = useWatch({ control, name: 'petId' })
 	const selectedServiceId = useWatch({ control, name: 'serviceId' })
 	const selectedVetId = useWatch({ control, name: 'vetId' })
 	const selectedDate = useWatch({ control, name: 'date' })
@@ -122,7 +124,8 @@ function ManualBookingBody({ onClose, createMutation }) {
 
 	const petOptions = (petsResponse?.data?.pets ?? []).map((pet) => ({
 		value: pet.id,
-		label: `${pet.name} (${pet.species?.name || 'Тварина'}) — ${getPersonName(pet.owner)}`,
+		label: pet.name,
+		subtitle: `${pet.species?.name || 'Тварина'} · ${getPersonName(pet.owner)}`,
 	}))
 
 	const serviceOptions = (servicesResponse?.data?.services ?? []).map((srv) => ({
@@ -133,6 +136,7 @@ function ManualBookingBody({ onClose, createMutation }) {
 	const vetOptions = (vetsResponse?.data?.vets ?? []).map((vet) => ({
 		value: vet.userId || vet.id,
 		label: getPersonName(vet.user),
+		subtitle: vet.specialization,
 	}))
 
 	const slots = slotsResponse?.data?.slots ?? []
@@ -188,17 +192,22 @@ function ManualBookingBody({ onClose, createMutation }) {
 				</div>
 			) : null}
 
-			<Select
+			<SearchableSelect
 				label="Тварина (і власник)"
 				required
+				icon={PawPrint}
+				isLoading={isPetsPending}
 				disabled={isPetsPending}
 				placeholder={
 					isPetsPending ? 'Завантаження тварин...' : 'Оберіть тварину'
 				}
-				placeholderDisabled
+				searchPlaceholder="Пошук за кличкою або власником..."
 				options={petOptions}
+				value={selectedPetId}
+				onChange={(nextPetId) =>
+					setValue('petId', nextPetId, { shouldValidate: true })
+				}
 				error={errors.petId?.message}
-				{...register('petId')}
 			/>
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -220,9 +229,11 @@ function ManualBookingBody({ onClose, createMutation }) {
 					})}
 				/>
 
-				<Select
+				<SearchableSelect
 					label="Ветеринар"
 					required
+					icon={Stethoscope}
+					isLoading={isVetsPending}
 					disabled={!selectedServiceId || isVetsPending}
 					placeholder={
 						!selectedServiceId
@@ -231,14 +242,14 @@ function ManualBookingBody({ onClose, createMutation }) {
 								? 'Завантаження...'
 								: 'Оберіть лікаря'
 					}
-					placeholderDisabled
+					searchPlaceholder="Пошук лікаря за імʼям або спеціалізацією..."
 					options={vetOptions}
+					value={selectedVetId}
+					onChange={(nextVetId) => {
+						setValue('vetId', nextVetId, { shouldValidate: true })
+						setValue('startTime', '')
+					}}
 					error={errors.vetId?.message}
-					{...register('vetId', {
-						onChange: () => {
-							setValue('startTime', '')
-						},
-					})}
 				/>
 			</div>
 

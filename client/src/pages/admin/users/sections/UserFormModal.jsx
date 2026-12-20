@@ -12,7 +12,7 @@ import { useCreateUser } from '@hooks/useUsers.js'
 import { createUserSchema } from '@schemas/user.schema.js'
 
 // Constants, config & utils
-import { GENDER_VALUES, PET_GENDER_LABELS } from '@constants/pets.js'
+import { HUMAN_GENDER_OPTIONS } from '@constants/pets.js'
 import { ROLES, ROLE_LABELS } from '@constants/roles.js'
 import {
 	applyServerFieldErrors,
@@ -30,11 +30,6 @@ const ROLE_OPTIONS = [
 	{ value: ROLES.VET, label: ROLE_LABELS[ROLES.VET] || 'Ветеринар' },
 	{ value: ROLES.ADMIN, label: ROLE_LABELS[ROLES.ADMIN] || 'Адміністратор' },
 ]
-
-const GENDER_OPTIONS = GENDER_VALUES.map((value) => ({
-	value,
-	label: PET_GENDER_LABELS[value] || value,
-}))
 
 function UserFormBody({ onClose, createMutation }) {
 	const [serverError, setServerError] = useState('')
@@ -149,7 +144,7 @@ function UserFormBody({ onClose, createMutation }) {
 				<Select
 					label="Стать"
 					placeholder="Не вказано"
-					options={GENDER_OPTIONS}
+					options={HUMAN_GENDER_OPTIONS}
 					error={errors.gender?.message}
 					{...register('gender')}
 				/>

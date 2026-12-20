@@ -2,6 +2,13 @@
 import { apiClient } from '@api/axios.js'
 import { cleanQueryParams } from '@api/query-params.js'
 
+const getReviews = async (params = {}) => {
+	const response = await apiClient.get('/reviews', {
+		params: cleanQueryParams(params),
+	})
+	return response.data
+}
+
 const getVetReviews = async (vetId, params = {}) => {
 	const response = await apiClient.get(
 		`/reviews/${encodeURIComponent(vetId)}`,
@@ -38,6 +45,7 @@ const deleteReview = async (id) => {
 }
 
 const reviewsApi = {
+	getReviews,
 	getVetReviews,
 	getMyReviews,
 	createReview,
@@ -46,6 +54,7 @@ const reviewsApi = {
 }
 
 export {
+	getReviews,
 	getVetReviews,
 	getMyReviews,
 	createReview,

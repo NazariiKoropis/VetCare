@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { AlertCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
@@ -27,10 +27,12 @@ import {
 // Components
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
+import ColorPickerField from '@ui/ColorPickerField.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
+import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Pagination from '@ui/Pagination.jsx'
 
 const TAG_COLOR_PRESETS = [
@@ -41,6 +43,9 @@ const TAG_COLOR_PRESETS = [
 	'#8B5CF6',
 	'#EC4899',
 ]
+
+const DEFAULT_PAGE_LIMIT = 24
+const PAGE_LIMIT_OPTIONS = [12, 24, 48]
 
 function TagFormModal({ isOpen, onClose, tag }) {
 	const isEdit = Boolean(tag?.id)
@@ -65,6 +70,7 @@ function TagFormModal({ isOpen, onClose, tag }) {
 	})
 
 	const selectedColor = useWatch({ control, name: 'color' })
+	const watchedName = useWatch({ control, name: 'name' })
 
 	const onSubmit = async (values) => {
 		setServerError('')
@@ -87,7 +93,7 @@ function TagFormModal({ isOpen, onClose, tag }) {
 			isOpen={isOpen}
 			onClose={() => !isSaving && onClose?.()}
 			title={isEdit ? 'Редагувати тег' : 'Новий тег'}
-			size="sm"
+			size="md"
 			footer={
 				<>
 					<Button variant="outline" onClick={onClose} disabled={isSaving}>
@@ -122,32 +128,15 @@ function TagFormModal({ isOpen, onClose, tag }) {
 					{...register('name')}
 				/>
 
-				<div className="space-y-2">
-					<Input
-						label="HEX-колір"
-						placeholder="#3B82F6"
-						error={errors.color?.message}
-						{...register('color')}
-					/>
-					<div className="flex flex-wrap items-center gap-2">
-						{TAG_COLOR_PRESETS.map((hex) => (
-							<button
-								key={hex}
-								type="button"
-								aria-label={`Обрати колір ${hex}`}
-								onClick={() => setValue('color', hex, { shouldValidate: true })}
-								className="h-7 w-7 cursor-pointer rounded-full border-2 transition"
-								style={{
-									backgroundColor: hex,
-									borderColor:
-										selectedColor?.toUpperCase() === hex
-											? 'var(--text-primary)'
-											: 'transparent',
-								}}
-							/>
-						))}
-					</div>
-				</div>
+				<ColorPickerField
+					label="Колір тегу"
+					value={selectedColor}
+					onChange={(hex) => setValue('color', hex, { shouldValidate: true })}
+					presets={TAG_COLOR_PRESETS}
+					previewText={watchedName?.trim() || 'Тег спеціалізації'}
+					placeholder="#3B82F6"
+					error={errors.color?.message}
+				/>
 			</form>
 		</Modal>
 	)
@@ -156,15 +145,20 @@ function TagFormModal({ isOpen, onClose, tag }) {
 function TagsTab() {
 	const [searchInput, setSearchInput] = useState('')
 	const [page, setPage] = useState(1)
+	const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT)
 	const [editingTag, setEditingTag] = useState(null)
 	const [isModalOpen, setIsModalOpen] = useState(false)
 	const [deletingTag, setDeletingTag] = useState(null)
 
 	const debouncedSearch = useDebounce(searchInput, 250)
 
-	const { data: tagsResponse, isPending } = useTags({
+	const {
+		data: tagsResponse,
+		isPending,
+		isFetching,
+	} = useTags({
 		page,
-		limit: 24,
+		limit,
 		search: debouncedSearch.trim() || undefined,
 		sortBy: 'name',
 		sortOrder: 'asc',
@@ -172,7 +166,12 @@ function TagsTab() {
 
 	const deleteMutation = useDeleteTag()
 	const tags = tagsResponse?.data?.tags ?? []
-	const pagination = tagsResponse?.data?.pagination ?? { page: 1, totalPages: 1 }
+	const pagination = tagsResponse?.data?.pagination ?? {
+		page: 1,
+		limit,
+		total: 0,
+		totalPages: 1,
+	}
 
 	const handleConfirmDelete = async () => {
 		if (!deletingTag?.id) return
@@ -214,16 +213,32 @@ function TagsTab() {
 					) : null}
 				</div>
 
-				<Button
-					size="sm"
-					leftIcon={<Plus className="h-4 w-4" />}
-					onClick={() => {
-						setEditingTag(null)
-						setIsModalOpen(true)
-					}}
-				>
-					Додати тег
-				</Button>
+				<div className="flex flex-wrap items-center gap-2.5">
+					<span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
+						Усього: <strong className="text-ink">{pagination.total}</strong>
+						{isFetching && !isPending ? (
+							<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+						) : null}
+					</span>
+					<PageSizeSelect
+						value={limit}
+						options={PAGE_LIMIT_OPTIONS}
+						onChange={(nextLimit) => {
+							setLimit(nextLimit)
+							setPage(1)
+						}}
+					/>
+					<Button
+						size="sm"
+						leftIcon={<Plus className="h-4 w-4" />}
+						onClick={() => {
+							setEditingTag(null)
+							setIsModalOpen(true)
+						}}
+					>
+						Додати тег
+					</Button>
+				</div>
 			</div>
 
 			{isPending ? (
@@ -249,13 +264,13 @@ function TagsTab() {
 									{tag.name}
 								</span>
 								{tag.color ? (
-									<p className="text-[11px] text-ink-faint tabular-nums">
+									<p className="font-mono text-[11px] text-ink-faint uppercase tabular-nums">
 										{tag.color}
 									</p>
 								) : null}
 							</div>
 
-							<div className="flex shrink-0 items-center gap-1">
+							<div className="flex shrink-0 items-center gap-0.5">
 								<Button
 									size="sm"
 									variant="ghost"
@@ -286,6 +301,7 @@ function TagsTab() {
 				page={pagination.page}
 				totalPages={pagination.totalPages}
 				onPageChange={setPage}
+				disabled={isFetching}
 			/>
 
 			{isModalOpen ? (

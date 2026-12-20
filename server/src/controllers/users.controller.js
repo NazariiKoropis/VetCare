@@ -13,6 +13,31 @@ class UsersController {
 			}
 		})
 	}
+
+	create = async (req, res) => {
+		const user = await usersService.create(req.body)
+
+		res.status(201).json({
+			success: true,
+			message: 'User created successfully',
+			data: {
+				user
+			}
+		})
+	}
+
+	updateRole = async (req, res) => {
+		const { id } = req.params
+		const user = await usersService.updateRole(req.user, id, req.body)
+
+		res.status(200).json({
+			success: true,
+			message: 'User role updated successfully',
+			data: {
+				user
+			}
+		})
+	}
 }
 
 const usersController = new UsersController()

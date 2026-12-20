@@ -42,6 +42,62 @@ class PetsService {
 		}
 	}
 
+	async getAll(query = {}) {
+		const { search, ownerId, speciesId, gender, sortBy, sortOrder, page, limit } = query
+		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
+
+		const where = {}
+
+		if (ownerId) {
+			where.ownerId = ownerId
+		}
+
+		if (search) {
+			where.OR = [
+				{ name: { contains: search, mode: 'insensitive' } },
+				{ breed: { contains: search, mode: 'insensitive' } },
+				{ owner: { firstName: { contains: search, mode: 'insensitive' } } },
+				{ owner: { lastName: { contains: search, mode: 'insensitive' } } },
+				{ owner: { email: { contains: search, mode: 'insensitive' } } }
+			]
+		}
+
+		if (speciesId) {
+			where.speciesId = speciesId
+		}
+
+		if (gender) {
+			where.gender = gender
+		}
+
+		const orderBy = buildOrderBy(sortBy, sortOrder, PET_SORT_MAP, DEFAULT_PET_ORDER_BY)
+
+		const [pets, total] = await Promise.all([
+			prisma.pet.findMany({
+				where,
+				include: {
+					species: { select: petSpeciesSelect },
+					owner: { select: ownerContactSelect },
+					_count: {
+						select: {
+							appointments: true,
+							medicalRecords: true
+						}
+					}
+				},
+				orderBy,
+				skip,
+				take
+			}),
+			prisma.pet.count({ where })
+		])
+
+		return {
+			pets,
+			pagination: buildPaginationMeta(total, currentPage, currentLimit)
+		}
+	}
+
 	async getAllMyPets(ownerId, query = {}) {
 		const { search, speciesId, gender, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })

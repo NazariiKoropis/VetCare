@@ -8,6 +8,12 @@ import { ROUTES } from '@constants/routes.js'
 // Components
 import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
+import AdminAppointmentsPage from '@pages/admin/appointments/AdminAppointmentsPage.jsx'
+import AdminCatalogPage from '@pages/admin/catalog/AdminCatalogPage.jsx'
+import AdminDashboardPage from '@pages/admin/dashboard/AdminDashboardPage.jsx'
+import AdminSchedulesPage from '@pages/admin/schedules/AdminSchedulesPage.jsx'
+import AdminUsersPage from '@pages/admin/users/AdminUsersPage.jsx'
+import AdminVetsPage from '@pages/admin/vets/AdminVetsPage.jsx'
 import LoginPage from '@pages/auth/LoginPage.jsx'
 import RegisterPage from '@pages/auth/RegisterPage.jsx'
 import MyAppointmentsPage from '@pages/client/appointments/MyAppointmentsPage.jsx'
@@ -31,21 +37,6 @@ import VetPatientsPage from '@pages/vet/patients/VetPatientsPage.jsx'
 import VetSchedulePage from '@pages/vet/schedule/VetSchedulePage.jsx'
 import ProtectedRoute from '@routes/ProtectedRoute.jsx'
 import PublicOnlyRoute from '@routes/PublicOnlyRoute.jsx'
-
-function RoutePlaceholder({ title, subtitle }) {
-	return (
-		<section className="mx-auto max-w-4xl px-4 py-12">
-			<div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs sm:p-8">
-				<h1 className="text-2xl font-semibold tracking-tight text-ink">
-					{title}
-				</h1>
-				{subtitle ? (
-					<p className="mt-2 text-sm text-ink-muted">{subtitle}</p>
-				) : null}
-			</div>
-		</section>
-	)
-}
 
 function AppRouter() {
 	return (
@@ -165,57 +156,27 @@ function AppRouter() {
 					>
 						<Route
 							index
-							element={
-								<RoutePlaceholder
-									title="Панель адміністратора"
-									subtitle="Керування клінікою VetCare"
-								/>
-							}
+							element={<AdminDashboardPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.APPOINTMENTS}
-							element={
-								<RoutePlaceholder
-									title="Усі записи"
-									subtitle="Модерація та керування прийомами"
-								/>
-							}
+							element={<AdminAppointmentsPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.VETS}
-							element={
-								<RoutePlaceholder
-									title="Ветеринари"
-									subtitle="Керування профілями лікарів"
-								/>
-							}
+							element={<AdminVetsPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.SCHEDULES}
-							element={
-								<RoutePlaceholder
-									title="Графіки роботи"
-									subtitle="Налаштування змін ветеринарів"
-								/>
-							}
+							element={<AdminSchedulesPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.CATALOG}
-							element={
-								<RoutePlaceholder
-									title="Каталог послуг і тегів"
-									subtitle="Керування послугами та спеціалізаціями"
-								/>
-							}
+							element={<AdminCatalogPage />}
 						/>
 						<Route
 							path={ROUTES.ADMIN.USERS}
-							element={
-								<RoutePlaceholder
-									title="Користувачі"
-									subtitle="Список зареєстрованих користувачів"
-								/>
-							}
+							element={<AdminUsersPage />}
 						/>
 					</Route>
 				</Route>

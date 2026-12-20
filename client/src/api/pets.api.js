@@ -3,6 +3,13 @@ import { apiClient } from '@api/axios.js'
 import { buildFormData } from '@api/form-data.js'
 import { cleanQueryParams } from '@api/query-params.js'
 
+const getPets = async (params = {}) => {
+	const response = await apiClient.get('/pets', {
+		params: cleanQueryParams(params),
+	})
+	return response.data
+}
+
 const getMyPets = async (params = {}) => {
 	const response = await apiClient.get('/pets/my', {
 		params: cleanQueryParams(params),
@@ -36,6 +43,7 @@ const deletePet = async (id) => {
 }
 
 const petsApi = {
+	getPets,
 	getMyPets,
 	getPetById,
 	createPet,
@@ -43,4 +51,4 @@ const petsApi = {
 	deletePet,
 }
 
-export { getMyPets, getPetById, createPet, updatePet, deletePet, petsApi }
+export { getPets, getMyPets, getPetById, createPet, updatePet, deletePet, petsApi }

@@ -226,7 +226,15 @@ function VetPatientDetailPage() {
 										/>
 										{owner.phone}
 									</a>
-								) : null}
+								) : (
+									<p className="mt-1 flex items-center gap-1.5 text-ink-faint">
+										<Phone
+											aria-hidden="true"
+											className="h-3.5 w-3.5"
+										/>
+										Телефон не вказано
+									</p>
+								)}
 								{owner.email ? (
 									<a
 										href={`mailto:${owner.email}`}

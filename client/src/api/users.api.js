@@ -9,8 +9,23 @@ const getUsers = async (params = {}) => {
 	return response.data
 }
 
-const usersApi = {
-	getUsers,
+const createUser = async (payload) => {
+	const response = await apiClient.post('/users', payload)
+	return response.data
 }
 
-export { getUsers, usersApi }
+const updateUserRole = async (id, payload) => {
+	const response = await apiClient.patch(
+		`/users/${encodeURIComponent(id)}/role`,
+		payload
+	)
+	return response.data
+}
+
+const usersApi = {
+	getUsers,
+	createUser,
+	updateUserRole,
+}
+
+export { getUsers, createUser, updateUserRole, usersApi }

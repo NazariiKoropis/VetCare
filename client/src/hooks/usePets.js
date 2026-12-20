@@ -12,6 +12,7 @@ import {
 	deletePet,
 	getMyPets,
 	getPetById,
+	getPets,
 	updatePet,
 } from '@api/pets.api.js'
 import { queryKeys } from '@hooks/query-keys.js'
@@ -20,6 +21,16 @@ import { queryKeys } from '@hooks/query-keys.js'
 import { QUERY_STALE_TIME } from '@config/query-client.js'
 
 const PETS_STALE_TIME = QUERY_STALE_TIME.DOMAIN
+
+const usePets = (params = {}, options = {}) => {
+	return useQuery({
+		queryKey: queryKeys.pets.list(params),
+		queryFn: () => getPets(params),
+		staleTime: PETS_STALE_TIME,
+		placeholderData: keepPreviousData,
+		...options,
+	})
+}
 
 const useMyPets = (params = {}, options = {}) => {
 	return useQuery({
@@ -104,6 +115,7 @@ const useDeletePet = (options = {}) => {
 }
 
 export {
+	usePets,
 	useMyPets,
 	usePet,
 	usePetById,

@@ -10,7 +10,11 @@ import DashboardLayout from '@layout/DashboardLayout.jsx'
 import PublicLayout from '@layout/PublicLayout.jsx'
 import LoginPage from '@pages/auth/LoginPage.jsx'
 import RegisterPage from '@pages/auth/RegisterPage.jsx'
+import MyAppointmentsPage from '@pages/client/appointments/MyAppointmentsPage.jsx'
+import BookingPage from '@pages/client/booking/BookingPage.jsx'
 import ClientDashboardPage from '@pages/client/dashboard/ClientDashboardPage.jsx'
+import MedicalRecordDetailPage from '@pages/client/medical-records/MedicalRecordDetailPage.jsx'
+import MedicalRecordsPage from '@pages/client/medical-records/MedicalRecordsPage.jsx'
 import MyPetsPage from '@pages/client/pets/MyPetsPage.jsx'
 import PetDetailPage from '@pages/client/pets/PetDetailPage.jsx'
 import AboutUs from '@pages/public/about/AboutUs.jsx'
@@ -97,30 +101,19 @@ function AppRouter() {
 						/>
 						<Route
 							path={ROUTES.CLIENT.BOOKING}
-							element={
-								<RoutePlaceholder
-									title="Запис на прийом"
-									subtitle="Покрокове бронювання візиту до ветеринара"
-								/>
-							}
+							element={<BookingPage />}
 						/>
 						<Route
 							path={ROUTES.CLIENT.APPOINTMENTS}
-							element={
-								<RoutePlaceholder
-									title="Мої записи"
-									subtitle="Історія та заплановані візити"
-								/>
-							}
+							element={<MyAppointmentsPage />}
 						/>
 						<Route
 							path={ROUTES.CLIENT.MEDICAL_CARDS}
-							element={
-								<RoutePlaceholder
-									title="Медичні картки"
-									subtitle="Історія лікування та вкладення"
-								/>
-							}
+							element={<MedicalRecordsPage />}
+						/>
+						<Route
+							path={ROUTES.CLIENT.MEDICAL_CARD_DETAIL}
+							element={<MedicalRecordDetailPage />}
 						/>
 					</Route>
 				</Route>

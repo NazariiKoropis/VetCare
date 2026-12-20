@@ -13,31 +13,20 @@ import { useBookingStore } from '@store/booking.store.js'
 
 // Constants, config & utils
 import { ROLES } from '@constants/roles.js'
+import {
+	SERVICE_CATALOG_PAGE_LIMIT as SERVICES_PAGE_LIMIT,
+	SERVICE_CATALOG_PAGE_LIMIT_OPTIONS as PAGE_LIMIT_OPTIONS,
+	SERVICE_CATALOG_VALID_PAGE_LIMITS as VALID_PAGE_LIMITS,
+	SERVICE_DEFAULT_SORT_BY as DEFAULT_SORT_BY,
+	SERVICE_DEFAULT_SORT_ORDER as DEFAULT_SORT_ORDER,
+	SERVICE_SORT_OPTIONS as SORT_OPTIONS,
+	SERVICE_VALID_SORT_VALUES as VALID_SORT_VALUES,
+} from '@constants/services.js'
 
 // Components
 import ServicesCatalogGrid from '@pages/public/services/sections/ServicesCatalogGrid.jsx'
 import ServicesFilters from '@pages/public/services/sections/ServicesFilters.jsx'
 import ServicesResultsBar from '@pages/public/services/sections/ServicesResultsBar.jsx'
-
-const SERVICES_PAGE_LIMIT = 12
-const DEFAULT_SORT_BY = 'title'
-const DEFAULT_SORT_ORDER = 'asc'
-
-const SORT_OPTIONS = [
-	{ value: 'title:asc', label: 'За назвою (А → Я)' },
-	{ value: 'title:desc', label: 'За назвою (Я → А)' },
-	{ value: 'price:asc', label: 'Спочатку дешевші' },
-	{ value: 'price:desc', label: 'Спочатку дорожчі' },
-	{ value: 'durationMinutes:asc', label: 'Спочатку коротші' },
-	{ value: 'durationMinutes:desc', label: 'Спочатку довші' },
-	{ value: 'category:asc', label: 'За категорією (А → Я)' },
-	{ value: 'category:desc', label: 'За категорією (Я → А)' },
-]
-
-const VALID_SORT_VALUES = new Set(SORT_OPTIONS.map((option) => option.value))
-
-const PAGE_LIMIT_OPTIONS = [8, 12, 24, 48]
-const VALID_PAGE_LIMITS = new Set(PAGE_LIMIT_OPTIONS)
 
 const parsePriceInput = (rawValue) => {
 	if (rawValue === null || rawValue === undefined) {

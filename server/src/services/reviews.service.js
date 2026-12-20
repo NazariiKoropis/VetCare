@@ -31,6 +31,16 @@ const reviewInclude = {
 	}
 }
 
+const adminReviewInclude = {
+	...reviewInclude,
+	user: {
+		select: {
+			...userBasicSelect,
+			email: true
+		}
+	}
+}
+
 class ReviewsService {
 	async #recalculateVetRating(tx, vetId) {
 		const aggregation = await tx.review.aggregate({
@@ -113,7 +123,7 @@ class ReviewsService {
 		}
 	}
 
-	async #findPaginatedReviews(baseWhere, query = {}) {
+	async #findPaginatedReviews(baseWhere, query = {}, include = reviewInclude) {
 		const { rating, minRating, maxRating, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
@@ -133,7 +143,7 @@ class ReviewsService {
 		const [reviews, total] = await Promise.all([
 			prisma.review.findMany({
 				where,
-				include: reviewInclude,
+				include,
 				orderBy,
 				skip,
 				take
@@ -145,6 +155,33 @@ class ReviewsService {
 			reviews: await this.#attachServicesInfo(reviews),
 			pagination: buildPaginationMeta(total, currentPage, currentLimit)
 		}
+	}
+
+	async getAll(query = {}) {
+		const { search, vetId, userId } = query
+		const where = {}
+
+		if (vetId) {
+			where.vetId = vetId
+		}
+
+		if (userId) {
+			where.userId = userId
+		}
+
+		if (search) {
+			where.OR = [
+				{ title: { contains: search, mode: 'insensitive' } },
+				{ comment: { contains: search, mode: 'insensitive' } },
+				{ user: { firstName: { contains: search, mode: 'insensitive' } } },
+				{ user: { lastName: { contains: search, mode: 'insensitive' } } },
+				{ user: { email: { contains: search, mode: 'insensitive' } } },
+				{ vet: { user: { firstName: { contains: search, mode: 'insensitive' } } } },
+				{ vet: { user: { lastName: { contains: search, mode: 'insensitive' } } } }
+			]
+		}
+
+		return await this.#findPaginatedReviews(where, query, adminReviewInclude)
 	}
 
 	async getAllMyReviews(userId, query = {}) {

@@ -18,5 +18,6 @@ UsersRouter.use(authMiddleware, roleMiddleware([Role.ADMIN]))
 UsersRouter.get('/', validate(usersQuerySchema, 'query'), usersController.getAll)
 UsersRouter.post('/', validate(createUserSchema), usersController.create)
 UsersRouter.patch('/:id/role', validateId(), validate(updateUserRoleSchema), usersController.updateRole)
+UsersRouter.delete('/:id', validateId(), usersController.delete)
 
 export default UsersRouter

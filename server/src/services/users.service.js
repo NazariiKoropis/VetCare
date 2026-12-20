@@ -2,7 +2,9 @@ import argon2 from 'argon2'
 import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import { userProfileSelect } from '#configs/prisma-selects.js'
+import { reviewsService } from '#services/reviews.service.js'
 import ApiError from '#utils/api-error.js'
+import { removeFiles } from '#utils/remove-file.js'
 import {
 	getPaginationParams,
 	buildPaginationMeta,
@@ -221,6 +223,75 @@ class UsersService {
 				select: adminUserSelect
 			})
 		})
+	}
+
+	async delete(requestingUser, id) {
+		if (requestingUser?.id === id) {
+			throw ApiError.badRequest('You cannot delete your own account')
+		}
+
+		const existing = await prisma.user.findUnique({
+			where: { id },
+			include: {
+				veterinarian: {
+					select: {
+						photoUrl: true,
+						_count: {
+							select: {
+								appointments: true,
+								medicalRecords: true
+							}
+						}
+					}
+				},
+				pets: {
+					select: {
+						photoUrl: true,
+						_count: {
+							select: {
+								appointments: true,
+								medicalRecords: true
+							}
+						}
+					}
+				}
+			}
+		})
+
+		if (!existing) {
+			throw ApiError.notFound('User not found')
+		}
+
+		const hasVetHistory = Boolean(
+			existing.veterinarian &&
+				(existing.veterinarian._count.appointments > 0 ||
+					existing.veterinarian._count.medicalRecords > 0)
+		)
+		const hasClientHistory = existing.pets.some(
+			(pet) => pet._count.appointments > 0 || pet._count.medicalRecords > 0
+		)
+
+		if (hasVetHistory || hasClientHistory) {
+			throw ApiError.conflict(
+				'Cannot delete user with existing appointments or medical records'
+			)
+		}
+
+		const filesToRemove = [
+			existing.veterinarian?.photoUrl,
+			...existing.pets.map((pet) => pet.photoUrl)
+		].filter(Boolean)
+
+		await prisma.$transaction(async (tx) => {
+			await reviewsService.cleanupUserReviews(tx, id)
+			await tx.user.delete({ where: { id } })
+		})
+
+		if (filesToRemove.length > 0) {
+			await removeFiles(filesToRemove)
+		}
+
+		return null
 	}
 }
 

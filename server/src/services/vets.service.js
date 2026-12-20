@@ -2,9 +2,10 @@ import argon2 from 'argon2'
 import { Role } from '@prisma/client'
 import { prisma } from '#configs/prisma.js'
 import { serviceCategorySelect, vetPublicUserSelect } from '#configs/prisma-selects.js'
+import { reviewsService } from '#services/reviews.service.js'
 import ApiError from '#utils/api-error.js'
 import { formatLocalDate, parseDateOnly } from '#utils/date-time.js'
-import { removeFile } from '#utils/remove-file.js'
+import { removeFiles } from '#utils/remove-file.js'
 import { formatService } from '#utils/format-service.js'
 import {
 	getPaginationParams,
@@ -262,13 +263,17 @@ class VetsService {
 		})
 
 		if (newPhotoUrl && existingVet.photoUrl) {
-			await removeFile(existingVet.photoUrl)
+			await removeFiles([existingVet.photoUrl])
 		}
 
 		return formatVetProfile(updatedVet)
 	}
 
-	async delete(id) {
+	async delete(id, requestingUser = null) {
+		if (requestingUser?.id === id) {
+			throw ApiError.badRequest('You cannot delete your own account')
+		}
+
 		const vet = await prisma.veterinarian.findUnique({
 			where: { userId: id },
 			include: {
@@ -276,6 +281,21 @@ class VetsService {
 					select: {
 						appointments: true,
 						medicalRecords: true
+					}
+				},
+				user: {
+					select: {
+						pets: {
+							select: {
+								photoUrl: true,
+								_count: {
+									select: {
+										appointments: true,
+										medicalRecords: true
+									}
+								}
+							}
+						}
 					}
 				}
 			}
@@ -285,16 +305,34 @@ class VetsService {
 			throw ApiError.notFound('Veterinarian profile not found')
 		}
 
-		if (vet._count.appointments > 0 || vet._count.medicalRecords > 0) {
-			throw ApiError.conflict('Cannot delete veterinarian with existing appointments or medical records')
+		const hasClientHistory = (vet.user?.pets ?? []).some(
+			(pet) => pet._count.appointments > 0 || pet._count.medicalRecords > 0
+		)
+
+		if (
+			vet._count.appointments > 0 ||
+			vet._count.medicalRecords > 0 ||
+			hasClientHistory
+		) {
+			throw ApiError.conflict(
+				'Cannot delete veterinarian with existing appointments or medical records'
+			)
 		}
 
-		await prisma.user.delete({
-			where: { id }
+		const filesToRemove = [
+			vet.photoUrl,
+			...(vet.user?.pets ?? []).map((pet) => pet.photoUrl)
+		].filter(Boolean)
+
+		await prisma.$transaction(async (tx) => {
+			await reviewsService.cleanupUserReviews(tx, id)
+			await tx.user.delete({
+				where: { id }
+			})
 		})
 
-		if (vet.photoUrl) {
-			await removeFile(vet.photoUrl)
+		if (filesToRemove.length > 0) {
+			await removeFiles(filesToRemove)
 		}
 
 		return null

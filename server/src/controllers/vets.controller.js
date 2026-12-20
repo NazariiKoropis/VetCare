@@ -54,7 +54,7 @@ class VetsController {
 
 	delete = async (req, res) => {
 		const { id } = req.params
-		await vetsService.delete(id)
+		await vetsService.delete(id, req.user)
 
 		res.status(200).json({
 			success: true,

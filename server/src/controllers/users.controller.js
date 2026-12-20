@@ -38,6 +38,16 @@ class UsersController {
 			}
 		})
 	}
+
+	delete = async (req, res) => {
+		await usersService.delete(req.user, req.params.id)
+
+		res.status(200).json({
+			success: true,
+			message: 'User deleted successfully',
+			data: null
+		})
+	}
 }
 
 const usersController = new UsersController()

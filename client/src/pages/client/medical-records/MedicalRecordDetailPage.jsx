@@ -12,6 +12,7 @@ import {
 	Paperclip,
 	PawPrint,
 	Pill,
+	Printer,
 	Stethoscope,
 	User,
 } from 'lucide-react'
@@ -139,8 +140,8 @@ function MedicalRecordDetailPage() {
 	const visitDate = record.appointment?.date || record.createdAt
 
 	return (
-		<div className="mx-auto max-w-4xl space-y-6">
-			<div>
+		<div className="mx-auto max-w-4xl space-y-6 print:max-w-none print:space-y-4">
+			<div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
 				<Button
 					type="link"
 					to={ROUTES.CLIENT.MEDICAL_CARDS}
@@ -150,12 +151,21 @@ function MedicalRecordDetailPage() {
 				>
 					Усі медкартки
 				</Button>
+
+				<Button
+					variant="outline"
+					size="sm"
+					leftIcon={<Printer className="h-4 w-4" />}
+					onClick={() => window.print()}
+				>
+					Друкувати
+				</Button>
 			</div>
 
 			{/* Header summary card */}
 			<Card
 				padding="lg"
-				className="space-y-5"
+				className="space-y-5 print:break-inside-avoid print:shadow-none"
 			>
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div className="space-y-2">
@@ -250,7 +260,7 @@ function MedicalRecordDetailPage() {
 				{record.anamnesis ? (
 					<Card
 						padding="md"
-						className="space-y-2"
+						className="space-y-2 print:break-inside-avoid print:shadow-none"
 					>
 						<h2 className="flex items-center gap-2 text-sm font-bold text-ink">
 							<ClipboardList
@@ -268,7 +278,7 @@ function MedicalRecordDetailPage() {
 				{record.treatmentPlan ? (
 					<Card
 						padding="md"
-						className="space-y-2"
+						className="space-y-2 print:break-inside-avoid print:shadow-none"
 					>
 						<h2 className="flex items-center gap-2 text-sm font-bold text-ink">
 							<FileText
@@ -286,7 +296,7 @@ function MedicalRecordDetailPage() {
 				{record.prescription ? (
 					<Card
 						padding="md"
-						className="space-y-2"
+						className="space-y-2 print:break-inside-avoid print:shadow-none"
 					>
 						<h2 className="flex items-center gap-2 text-sm font-bold text-ink">
 							<Pill
@@ -305,7 +315,7 @@ function MedicalRecordDetailPage() {
 			{/* Attachments */}
 			<Card
 				padding="md"
-				className="space-y-3"
+				className="space-y-3 print:break-inside-avoid print:shadow-none"
 			>
 				<h2 className="flex items-center gap-2 text-sm font-bold text-ink">
 					<Paperclip
@@ -340,6 +350,7 @@ function MedicalRecordDetailPage() {
 										disabled={Boolean(downloadingFile) && !isDownloading}
 										leftIcon={<Download className="h-4 w-4" />}
 										onClick={() => handleDownloadAttachment(filePath)}
+										className="print:hidden"
 									>
 										Завантажити
 									</Button>

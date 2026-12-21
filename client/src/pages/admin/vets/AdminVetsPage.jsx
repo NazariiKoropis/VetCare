@@ -3,6 +3,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import {
 	CalendarClock,
+	Loader2,
 	Pencil,
 	Plus,
 	Search,
@@ -34,7 +35,11 @@ import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
+import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Pagination from '@ui/Pagination.jsx'
+
+const DEFAULT_PAGE_LIMIT = 12
+const PAGE_LIMIT_OPTIONS = [6, 12, 24]
 
 const getVetInitials = (vet) =>
 	`${vet?.user?.firstName?.[0] || ''}${vet?.user?.lastName?.[0] || ''}`.toUpperCase() ||
@@ -67,6 +72,7 @@ function AdminVetsPage() {
 	const currentUserId = useAuthStore((state) => state.user?.id)
 	const [searchInput, setSearchInput] = useState('')
 	const [page, setPage] = useState(1)
+	const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT)
 	const [editingVet, setEditingVet] = useState(null)
 	const [isModalOpen, setIsModalOpen] = useState(false)
 	const [deletingVet, setDeletingVet] = useState(null)
@@ -76,18 +82,23 @@ function AdminVetsPage() {
 	const {
 		data: vetsResponse,
 		isPending,
+		isFetching,
 		isError,
 		error,
 		refetch,
 	} = useVets({
 		page,
-		limit: 12,
+		limit,
 		search: debouncedSearch.trim() || undefined,
 	})
 
 	const deleteMutation = useDeleteVet()
 	const vets = vetsResponse?.data?.vets ?? []
-	const pagination = vetsResponse?.data?.pagination ?? { page: 1, totalPages: 1 }
+	const pagination = vetsResponse?.data?.pagination ?? {
+		page: 1,
+		total: 0,
+		totalPages: 1,
+	}
 
 	const handleConfirmDelete = async () => {
 		const vetId = deletingVet?.userId || deletingVet?.id
@@ -130,30 +141,52 @@ function AdminVetsPage() {
 				</Button>
 			</div>
 
-			<div className="relative max-w-md">
-				<Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-				<Input
-					placeholder="Пошук за імʼям або спеціалізацією..."
-					value={searchInput}
-					onChange={(e) => {
-						setSearchInput(e.target.value)
-						setPage(1)
-					}}
-					className="pl-10 pr-9"
-				/>
-				{searchInput ? (
-					<button
-						type="button"
-						onClick={() => {
-							setSearchInput('')
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div className="relative w-full sm:max-w-md">
+					<Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+					<Input
+						placeholder="Пошук за імʼям або спеціалізацією..."
+						value={searchInput}
+						onChange={(e) => {
+							setSearchInput(e.target.value)
 							setPage(1)
 						}}
-						aria-label="Очистити"
-						className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-ink-faint hover:text-ink"
-					>
-						<X className="h-3.5 w-3.5" />
-					</button>
-				) : null}
+						className="pl-10 pr-9"
+					/>
+					{searchInput ? (
+						<button
+							type="button"
+							onClick={() => {
+								setSearchInput('')
+								setPage(1)
+							}}
+							aria-label="Очистити"
+							className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-ink-faint hover:text-ink"
+						>
+							<X className="h-3.5 w-3.5" />
+						</button>
+					) : null}
+				</div>
+
+				<div className="flex items-center justify-between gap-3 sm:justify-end">
+					<span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
+						Усього: <strong className="text-ink">{pagination.total}</strong>
+						{isFetching && !isPending ? (
+							<Loader2
+								aria-label="Оновлення списку"
+								className="h-3.5 w-3.5 animate-spin text-primary"
+							/>
+						) : null}
+					</span>
+					<PageSizeSelect
+						value={limit}
+						options={PAGE_LIMIT_OPTIONS}
+						onChange={(nextLimit) => {
+							setLimit(nextLimit)
+							setPage(1)
+						}}
+					/>
+				</div>
 			</div>
 
 			{isPending ? (

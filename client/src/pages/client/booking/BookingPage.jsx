@@ -3,7 +3,13 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from 'lucide-react'
+import {
+	AlertTriangle,
+	ArrowLeft,
+	ArrowRight,
+	Check,
+	CheckCircle2,
+} from 'lucide-react'
 
 // API & hooks
 import { queryKeys } from '@hooks/query-keys.js'
@@ -19,6 +25,7 @@ import { useBookingStore } from '@store/booking.store.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
 import { getTodayDateString } from '@utils/date.js'
+import { formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
@@ -37,6 +44,16 @@ const STEPS = [
 	{ id: 4, label: 'Улюбленець' },
 	{ id: 5, label: 'Підтвердження' },
 ]
+
+const doesVetOfferService = (vetEntity, targetServiceId) => {
+	if (!targetServiceId || !Array.isArray(vetEntity?.services)) return false
+	return vetEntity.services.some(
+		(item) =>
+			item?.serviceId === targetServiceId ||
+			item?.service?.id === targetServiceId ||
+			item?.id === targetServiceId
+	)
+}
 
 function BookingPage() {
 	const navigate = useNavigate()
@@ -61,7 +78,17 @@ function BookingPage() {
 	const prefillBooking = useBookingStore((state) => state.prefillBooking)
 	const resetBooking = useBookingStore((state) => state.resetBooking)
 
-	const [step, setStep] = useState(1)
+	const [step, setStep] = useState(() => {
+		const urlServiceId = searchParams.get('serviceId')
+		const urlVetId = searchParams.get('vetId')
+		const current = useBookingStore.getState()
+		const hasInitialService = Boolean(urlServiceId || current.serviceId)
+		const hasInitialVet = Boolean(urlVetId || current.vetId)
+
+		if (hasInitialService && hasInitialVet) return 3
+		if (hasInitialService) return 2
+		return 1
+	})
 	const [submitError, setSubmitError] = useState('')
 	const [isSlotConflict, setIsSlotConflict] = useState(false)
 
@@ -92,12 +119,19 @@ function BookingPage() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
-	// Hydrate service/vet objects when only IDs exist in store
-	const { data: serviceDetailResponse } = useService(serviceId, {
+	// Hydrate full service/vet objects (including vet.services) when missing
+	const hasStoreVetServices = Array.isArray(vet?.services)
+	const {
+		data: serviceDetailResponse,
+		isError: isServiceDetailError,
+	} = useService(serviceId, {
 		enabled: Boolean(serviceId) && !service,
 	})
-	const { data: vetDetailResponse } = useVet(vetId, {
-		enabled: Boolean(vetId) && !vet,
+	const {
+		data: vetDetailResponse,
+		isError: isVetDetailError,
+	} = useVet(vetId, {
+		enabled: Boolean(vetId) && !hasStoreVetServices,
 	})
 
 	useEffect(() => {
@@ -110,14 +144,35 @@ function BookingPage() {
 	useEffect(() => {
 		const fetched = vetDetailResponse?.data?.vet
 		const fetchedId = fetched?.userId || fetched?.id
-		if (fetched && fetchedId === vetId && !vet) {
+		if (fetched && fetchedId === vetId && !hasStoreVetServices) {
 			setVet(fetched)
 		}
-	}, [vetDetailResponse, vetId, vet, setVet])
+	}, [vetDetailResponse, vetId, hasStoreVetServices, setVet])
 
-	// Check compatibility if both vet and service are loaded
+	// Resolved entities & async prefill compatibility checks
 	const resolvedService = service || serviceDetailResponse?.data?.service || null
-	const resolvedVet = vet || vetDetailResponse?.data?.vet || null
+	const resolvedVet = hasStoreVetServices
+		? vet
+		: vetDetailResponse?.data?.vet || vet || null
+
+	const hasHydratedVetServices = Array.isArray(resolvedVet?.services)
+	const isInvalidServicePrefill = Boolean(
+		serviceId && !service && isServiceDetailError
+	)
+	const isInvalidVetPrefill = Boolean(
+		vetId && !hasStoreVetServices && isVetDetailError
+	)
+	const isIncompatibleVetService = Boolean(
+		serviceId &&
+			vetId &&
+			hasHydratedVetServices &&
+			!doesVetOfferService(resolvedVet, serviceId)
+	)
+	const isVetSelectionValid =
+		Boolean(vetId) &&
+		hasHydratedVetServices &&
+		!isInvalidVetPrefill &&
+		!isIncompatibleVetService
 
 	const { data: petsResponse } = useMyPets({ page: 1, limit: 50 })
 	const selectedPet = (petsResponse?.data?.pets ?? []).find(
@@ -129,15 +184,22 @@ function BookingPage() {
 	const canProceedFromStep = (stepNumber) => {
 		switch (stepNumber) {
 			case 1:
-				return Boolean(serviceId)
+				return Boolean(serviceId) && !isInvalidServicePrefill
 			case 2:
-				return Boolean(vetId)
+				return isVetSelectionValid
 			case 3:
 				return Boolean(date && slot?.startTime)
 			case 4:
 				return Boolean(petId)
 			case 5:
-				return Boolean(serviceId && vetId && date && slot?.startTime && petId)
+				return Boolean(
+					serviceId &&
+						!isInvalidServicePrefill &&
+						isVetSelectionValid &&
+						date &&
+						slot?.startTime &&
+						petId
+				)
 			default:
 				return false
 		}
@@ -151,25 +213,30 @@ function BookingPage() {
 		return true
 	}
 
-	const handleServiceSelect = (nextService) => {
-		const prevServiceId = serviceId
-		setService(nextService)
-		if (prevServiceId && prevServiceId !== nextService.id) {
-			// Verify existing vet provides this service; safest is clearing vet if incompatible
-			const vetServices = Array.isArray(resolvedVet?.services)
-				? resolvedVet.services
-				: []
-			if (
-				vetId &&
-				vetServices.length > 0 &&
-				!vetServices.some(
-					(item) =>
-						item?.serviceId === nextService.id ||
-						item?.service?.id === nextService.id
-				)
-			) {
-				setVet('')
+	const getHighestReachableStep = () => {
+		let highest = 1
+		for (let s = 2; s <= STEPS.length; s += 1) {
+			if (isStepReachable(s)) {
+				highest = s
+			} else {
+				break
 			}
+		}
+		return highest
+	}
+
+	const activeStep = isStepReachable(step)
+		? step
+		: Math.min(step, getHighestReachableStep())
+
+	const handleServiceSelect = (nextService) => {
+		setService(nextService)
+		if (
+			vetId &&
+			hasHydratedVetServices &&
+			!doesVetOfferService(resolvedVet, nextService.id)
+		) {
+			setVet('')
 		}
 		setSubmitError('')
 		setIsSlotConflict(false)
@@ -177,6 +244,20 @@ function BookingPage() {
 
 	const handleVetSelect = (nextVet) => {
 		setVet(nextVet)
+		setSubmitError('')
+		setIsSlotConflict(false)
+	}
+
+	const handleResetIncompatibleVet = () => {
+		setVet('')
+		setStep(2)
+		setSubmitError('')
+		setIsSlotConflict(false)
+	}
+
+	const handleResetInvalidService = () => {
+		setService('')
+		setStep(1)
 		setSubmitError('')
 		setIsSlotConflict(false)
 	}
@@ -194,12 +275,12 @@ function BookingPage() {
 	}
 
 	const handleNext = () => {
-		if (!canProceedFromStep(step)) return
-		setStep((prev) => Math.min(STEPS.length, prev + 1))
+		if (!canProceedFromStep(activeStep)) return
+		setStep(Math.min(STEPS.length, activeStep + 1))
 	}
 
 	const handleBack = () => {
-		setStep((prev) => Math.max(1, prev - 1))
+		setStep(Math.max(1, activeStep - 1))
 	}
 
 	const handleSubmit = async () => {
@@ -254,14 +335,70 @@ function BookingPage() {
 				</p>
 			</div>
 
+			{/* Prefill compatibility / hydration alerts */}
+			{isInvalidServicePrefill ? (
+				<div
+					role="alert"
+					className="flex flex-col gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3.5 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+				>
+					<div className="flex items-start gap-2.5">
+						<AlertTriangle
+							aria-hidden="true"
+							className="mt-0.5 h-4 w-4 shrink-0"
+						/>
+						<span>
+							Обрану за посиланням послугу не знайдено або вона більше недоступна.
+							Оберіть актуальну послугу зі списку.
+						</span>
+					</div>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleResetInvalidService}
+						className="shrink-0"
+					>
+						Очистити вибір
+					</Button>
+				</div>
+			) : null}
+
+			{isIncompatibleVetService || isInvalidVetPrefill ? (
+				<div
+					role="alert"
+					className="flex flex-col gap-3 rounded-2xl border border-accent/35 bg-accent-soft px-4 py-3.5 text-sm text-ink sm:flex-row sm:items-center sm:justify-between"
+				>
+					<div className="flex items-start gap-2.5">
+						<AlertTriangle
+							aria-hidden="true"
+							className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+						/>
+						<span>
+							{isInvalidVetPrefill
+								? 'Обраного за посиланням лікаря не знайдено. Будь ласка, оберіть доступного спеціаліста.'
+								: `Лікар ${formatVetName(resolvedVet)} не надає послугу${
+										resolvedService?.title ? ` «${resolvedService.title}»` : ''
+									}. Оберіть іншого спеціаліста або змініть послугу.`}
+						</span>
+					</div>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleResetIncompatibleVet}
+						className="shrink-0"
+					>
+						Обрати іншого лікаря
+					</Button>
+				</div>
+			) : null}
+
 			{/* Stepper */}
 			<nav
 				aria-label="Кроки запису на прийом"
 				className="flex items-center gap-2 overflow-x-auto pb-1"
 			>
 				{STEPS.map((item) => {
-					const isCurrent = step === item.id
-					const isCompleted = step > item.id && canProceedFromStep(item.id)
+					const isCurrent = activeStep === item.id
+					const isCompleted = activeStep > item.id && canProceedFromStep(item.id)
 					const reachable = isStepReachable(item.id)
 
 					return (
@@ -309,23 +446,25 @@ function BookingPage() {
 
 			{/* Step content */}
 			<Card padding="lg">
-				{step === 1 ? (
+				{activeStep === 1 ? (
 					<ServiceStep
-						selectedServiceId={serviceId}
+						selectedServiceId={isInvalidServicePrefill ? '' : serviceId}
 						onSelect={handleServiceSelect}
 					/>
 				) : null}
 
-				{step === 2 ? (
+				{activeStep === 2 ? (
 					<VetStep
 						serviceId={serviceId}
 						serviceTitle={resolvedService?.title}
-						selectedVetId={vetId}
+						selectedVetId={
+							isIncompatibleVetService || isInvalidVetPrefill ? '' : vetId
+						}
 						onSelect={handleVetSelect}
 					/>
 				) : null}
 
-				{step === 3 ? (
+				{activeStep === 3 ? (
 					<DateSlotStep
 						vetId={vetId}
 						serviceId={serviceId}
@@ -336,14 +475,14 @@ function BookingPage() {
 					/>
 				) : null}
 
-				{step === 4 ? (
+				{activeStep === 4 ? (
 					<PetStep
 						selectedPetId={petId}
 						onSelect={setPetId}
 					/>
 				) : null}
 
-				{step === 5 ? (
+				{activeStep === 5 ? (
 					<ConfirmStep
 						service={resolvedService}
 						vet={resolvedVet}
@@ -364,16 +503,16 @@ function BookingPage() {
 						variant="outline"
 						leftIcon={<ArrowLeft className="h-4 w-4" />}
 						onClick={handleBack}
-						disabled={step === 1 || createAppointmentMutation.isPending}
+						disabled={activeStep === 1 || createAppointmentMutation.isPending}
 					>
 						Назад
 					</Button>
 
-					{step < STEPS.length ? (
+					{activeStep < STEPS.length ? (
 						<Button
 							rightIcon={<ArrowRight className="h-4 w-4" />}
 							onClick={handleNext}
-							disabled={!canProceedFromStep(step)}
+							disabled={!canProceedFromStep(activeStep)}
 						>
 							Далі
 						</Button>

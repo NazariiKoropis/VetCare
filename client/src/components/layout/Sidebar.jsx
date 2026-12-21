@@ -174,7 +174,7 @@ function Sidebar({
 			{/* Desktop sticky sidebar */}
 			<aside
 				className={cn(
-					'hidden w-64 shrink-0 border-r border-border-subtle bg-surface lg:block',
+					'hidden w-64 shrink-0 border-r border-border-subtle bg-surface lg:block print:hidden',
 					className
 				)}
 			>
@@ -190,7 +190,7 @@ function Sidebar({
 
 			{/* Mobile drawer */}
 			{isOpen ? (
-				<div className="lg:hidden">
+				<div className="lg:hidden print:hidden">
 					<div
 						aria-hidden="true"
 						onClick={onClose}

@@ -1,6 +1,6 @@
 // External libraries
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
 	CalendarClock,
@@ -9,6 +9,7 @@ import {
 	FileHeart,
 	Loader2,
 	MessageSquarePlus,
+	RotateCcw,
 	User,
 	XCircle,
 } from 'lucide-react'
@@ -20,6 +21,9 @@ import {
 } from '@hooks/useAppointments.js'
 import { useMyReviews } from '@hooks/useReviews.js'
 
+// State & schemas
+import { useBookingStore } from '@store/booking.store.js'
+
 // Constants, config & utils
 import {
 	APPOINTMENT_STATUS,
@@ -27,6 +31,7 @@ import {
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
+import { getTodayDateString } from '@utils/date.js'
 import { formatDate, formatPrice, formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
@@ -76,7 +81,9 @@ function AppointmentsListSkeleton() {
 }
 
 function MyAppointmentsPage() {
+	const navigate = useNavigate()
 	const [searchParams, setSearchParams] = useSearchParams()
+	const prefillBooking = useBookingStore((state) => state.prefillBooking)
 
 	const rawStatus = searchParams.get('status') || ''
 	const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : ''
@@ -165,6 +172,16 @@ function MyAppointmentsPage() {
 				? [appointment.service.id]
 				: [],
 		})
+	}
+
+	const handleRebook = (appointment) => {
+		prefillBooking({
+			service: appointment.service || appointment.serviceId || null,
+			vet: appointment.vet || appointment.vetId || null,
+			petId: appointment.pet?.id || appointment.petId || '',
+			date: getTodayDateString(),
+		})
+		navigate(ROUTES.CLIENT.BOOKING)
 	}
 
 	return (
@@ -375,15 +392,25 @@ function MyAppointmentsPage() {
 									) : null}
 
 									{isCompleted ? (
-										<Button
-											variant="ghost"
-											size="sm"
-											leftIcon={<MessageSquarePlus className="h-4 w-4" />}
-											onClick={() => handleOpenReview(appt, existingReview)}
-											className="text-primary"
-										>
-											{existingReview ? 'Змінити відгук' : 'Відгук'}
-										</Button>
+										<>
+											<Button
+												variant="outline"
+												size="sm"
+												leftIcon={<RotateCcw className="h-4 w-4" />}
+												onClick={() => handleRebook(appt)}
+											>
+												Повторити запис
+											</Button>
+											<Button
+												variant="ghost"
+												size="sm"
+												leftIcon={<MessageSquarePlus className="h-4 w-4" />}
+												onClick={() => handleOpenReview(appt, existingReview)}
+												className="text-primary"
+											>
+												{existingReview ? 'Змінити відгук' : 'Відгук'}
+											</Button>
+										</>
 									) : null}
 
 									{canCancel ? (
@@ -422,6 +449,7 @@ function MyAppointmentsPage() {
 				}
 				onCancelRequest={(appt) => setCancellingAppointment(appt)}
 				onReviewRequest={handleOpenReview}
+				onRebookRequest={handleRebook}
 			/>
 
 			<ConfirmModal

@@ -4,6 +4,7 @@ import {
 	FileHeart,
 	MessageSquarePlus,
 	PawPrint,
+	RotateCcw,
 	Stethoscope,
 	User,
 } from 'lucide-react'
@@ -33,6 +34,7 @@ function AppointmentDetailsModal({
 	existingReview,
 	onCancelRequest,
 	onReviewRequest,
+	onRebookRequest,
 }) {
 	if (!appointment) return null
 
@@ -67,17 +69,32 @@ function AppointmentDetailsModal({
 						) : null}
 
 						{isCompleted ? (
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<MessageSquarePlus className="h-4 w-4" />}
-								onClick={() => {
-									onClose?.()
-									onReviewRequest?.(appointment, existingReview)
-								}}
-							>
-								{existingReview ? 'Редагувати відгук' : 'Залишити відгук'}
-							</Button>
+							<>
+								{onRebookRequest ? (
+									<Button
+										variant="secondary"
+										size="sm"
+										leftIcon={<RotateCcw className="h-4 w-4" />}
+										onClick={() => {
+											onClose?.()
+											onRebookRequest(appointment)
+										}}
+									>
+										Повторити запис
+									</Button>
+								) : null}
+								<Button
+									variant="outline"
+									size="sm"
+									leftIcon={<MessageSquarePlus className="h-4 w-4" />}
+									onClick={() => {
+										onClose?.()
+										onReviewRequest?.(appointment, existingReview)
+									}}
+								>
+									{existingReview ? 'Редагувати відгук' : 'Залишити відгук'}
+								</Button>
+							</>
 						) : null}
 					</div>
 

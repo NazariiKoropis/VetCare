@@ -61,17 +61,29 @@ function VetFormBody({ vet, isEdit, onClose, createMutation, updateMutation }) {
 	const [selectedServiceIds, setSelectedServiceIds] = useState(() =>
 		extractServiceIds(vet?.services)
 	)
+	const [tagSearch, setTagSearch] = useState('')
+	const [serviceSearch, setServiceSearch] = useState('')
 
-	const { data: tagsResponse, isPending: isTagsPending } = useTags({
+	const {
+		data: tagsResponse,
+		isPending: isTagsPending,
+		isFetching: isTagsFetching,
+	} = useTags({
 		page: 1,
 		limit: 100,
+		search: tagSearch || undefined,
 		sortBy: 'name',
 		sortOrder: 'asc',
 	})
 
-	const { data: servicesResponse, isPending: isServicesPending } = useServices({
+	const {
+		data: servicesResponse,
+		isPending: isServicesPending,
+		isFetching: isServicesFetching,
+	} = useServices({
 		page: 1,
 		limit: 100,
+		search: serviceSearch || undefined,
 		sortBy: 'title',
 		sortOrder: 'asc',
 	})
@@ -336,7 +348,9 @@ function VetFormBody({ vet, isEdit, onClose, createMutation, updateMutation }) {
 						options={tagOptions}
 						selectedIds={selectedTagIds}
 						onChange={setSelectedTagIds}
+						onSearchChange={setTagSearch}
 						isLoading={isTagsPending}
+						isFetching={isTagsFetching}
 						icon={Tags}
 						placeholder="Обрати теги"
 						selectedLabel={(count) => `Теги (${count})`}
@@ -350,7 +364,9 @@ function VetFormBody({ vet, isEdit, onClose, createMutation, updateMutation }) {
 						options={serviceOptions}
 						selectedIds={selectedServiceIds}
 						onChange={setSelectedServiceIds}
+						onSearchChange={setServiceSearch}
 						isLoading={isServicesPending}
+						isFetching={isServicesFetching}
 						icon={ClipboardList}
 						placeholder="Обрати послуги"
 						selectedLabel={(count) => `Послуги (${count})`}

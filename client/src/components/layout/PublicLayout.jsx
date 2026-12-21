@@ -1,4 +1,5 @@
 // External libraries
+import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { Outlet, useLocation } from 'react-router-dom'
 
@@ -11,6 +12,7 @@ import Footer from '@layout/Footer.jsx'
 import Header from '@layout/Header.jsx'
 import ErrorFallback from '@shared/ErrorFallback.jsx'
 import FloatingBookingButton from '@shared/FloatingBookingButton.jsx'
+import Spinner from '@ui/Spinner.jsx'
 
 function PublicLayout({ className, children }) {
 	const { pathname } = useLocation()
@@ -24,7 +26,15 @@ function PublicLayout({ className, children }) {
 					FallbackComponent={ErrorFallback}
 					resetKeys={[pathname]}
 				>
-					{children ?? <Outlet />}
+					<Suspense
+						fallback={
+							<div className="flex min-h-[50vh] items-center justify-center">
+								<Spinner size="lg" />
+							</div>
+						}
+					>
+						{children ?? <Outlet />}
+					</Suspense>
 				</ErrorBoundary>
 			</main>
 

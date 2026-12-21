@@ -13,11 +13,13 @@ import {
 	MessageSquareText,
 	PawPrint,
 	Phone,
+	Printer,
 	User,
 	XCircle,
 } from 'lucide-react'
 
 // API & hooks
+import { extractAttachmentFilename } from '@api/medical-records.api.js'
 import {
 	useAppointment,
 	useUpdateAppointmentStatus,
@@ -171,8 +173,8 @@ function VetAppointmentDetailPage() {
 	}
 
 	return (
-		<div className="mx-auto max-w-6xl space-y-6">
-			<div>
+		<div className="mx-auto max-w-6xl space-y-6 print:max-w-none print:space-y-4">
+			<div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
 				<Button
 					type="link"
 					to={ROUTES.VET.APPOINTMENTS}
@@ -182,12 +184,21 @@ function VetAppointmentDetailPage() {
 				>
 					Усі прийоми
 				</Button>
+
+				<Button
+					variant="outline"
+					size="sm"
+					leftIcon={<Printer className="h-4 w-4" />}
+					onClick={() => window.print()}
+				>
+					Друкувати
+				</Button>
 			</div>
 
 			{/* Appointment summary card */}
 			<Card
 				padding="lg"
-				className="space-y-5"
+				className="space-y-5 print:break-inside-avoid print:shadow-none"
 			>
 				<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 					<div className="space-y-2.5">
@@ -245,7 +256,7 @@ function VetAppointmentDetailPage() {
 						</p>
 					</div>
 
-					<div className="flex shrink-0 flex-wrap items-center gap-2">
+					<div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">
 						{isPendingStatus ? (
 							<Button
 								size="sm"
@@ -289,12 +300,12 @@ function VetAppointmentDetailPage() {
 			</Card>
 
 			{/* Main grid: protocol form + patient context sidebar */}
-			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print:block print:space-y-4">
 				{/* Medical Record Form */}
 				<div className="lg:col-span-8">
 					<Card
 						padding="lg"
-						className="space-y-5"
+						className="space-y-5 print:hidden"
 					>
 						<div className="flex items-center gap-2.5 border-b border-border-subtle pb-4">
 							<FileHeart
@@ -329,13 +340,79 @@ function VetAppointmentDetailPage() {
 							/>
 						)}
 					</Card>
+
+					{/* Printable protocol read-view (prevents clipped <textarea> inputs on print) */}
+					{existingRecord ? (
+						<Card
+							padding="lg"
+							className="hidden space-y-4 print:block print:break-inside-avoid print:shadow-none"
+						>
+							<div className="border-b border-border-subtle pb-3">
+								<p className="text-xs font-semibold text-ink-muted uppercase">
+									Протокол огляду
+								</p>
+								<h2 className="mt-1 text-xl font-bold text-ink">
+									{existingRecord.diagnosis}
+								</h2>
+							</div>
+
+							{existingRecord.anamnesis ? (
+								<div className="space-y-1">
+									<h3 className="text-xs font-bold text-ink uppercase">
+										Анамнез / Скарги
+									</h3>
+									<p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+										{existingRecord.anamnesis}
+									</p>
+								</div>
+							) : null}
+
+							{existingRecord.treatmentPlan ? (
+								<div className="space-y-1">
+									<h3 className="text-xs font-bold text-ink uppercase">
+										План лікування та рекомендації
+									</h3>
+									<p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+										{existingRecord.treatmentPlan}
+									</p>
+								</div>
+							) : null}
+
+							{existingRecord.prescription ? (
+								<div className="space-y-1">
+									<h3 className="text-xs font-bold text-ink uppercase">
+										Призначення та рецепти
+									</h3>
+									<p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+										{existingRecord.prescription}
+									</p>
+								</div>
+							) : null}
+
+							{Array.isArray(existingRecord.attachments) &&
+							existingRecord.attachments.length > 0 ? (
+								<div className="space-y-1 border-t border-border-subtle pt-3">
+									<h3 className="text-xs font-bold text-ink uppercase">
+										Прикріплені файли ({existingRecord.attachments.length})
+									</h3>
+									<ul className="list-inside list-disc text-xs text-ink-muted">
+										{existingRecord.attachments.map((filePath) => (
+											<li key={filePath}>
+												{extractAttachmentFilename(filePath) || filePath}
+											</li>
+										))}
+									</ul>
+								</div>
+							) : null}
+						</Card>
+					) : null}
 				</div>
 
 				{/* Patient context sidebar */}
 				<div className="space-y-5 lg:col-span-4">
 					<Card
 						padding="md"
-						className="space-y-4"
+						className="space-y-4 print:break-inside-avoid print:shadow-none"
 					>
 						<div className="flex items-start justify-between gap-2">
 							<div className="flex items-center gap-2.5">
@@ -368,7 +445,7 @@ function VetAppointmentDetailPage() {
 									to={`${ROUTES.VET.PATIENTS}/${encodeURIComponent(pet.id)}`}
 									variant="ghost"
 									size="sm"
-									className="text-primary"
+									className="text-primary print:hidden"
 								>
 									Картка
 								</Button>
@@ -451,7 +528,7 @@ function VetAppointmentDetailPage() {
 					{/* Previous protocols context */}
 					<Card
 						padding="md"
-						className="space-y-3"
+						className="space-y-3 print:hidden"
 					>
 						<h3 className="flex items-center gap-2 text-sm font-bold text-ink">
 							<History

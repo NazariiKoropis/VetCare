@@ -51,7 +51,7 @@ function Footer({
 		return (
 			<footer
 				className={cn(
-					'mt-auto border-t border-border-subtle bg-subtle',
+					'mt-auto border-t border-border-subtle bg-subtle print:hidden',
 					className
 				)}
 			>
@@ -76,7 +76,7 @@ function Footer({
 	return (
 		<footer
 			className={cn(
-				'mt-auto border-t border-border-subtle bg-subtle text-ink',
+				'mt-auto border-t border-border-subtle bg-subtle text-ink print:hidden',
 				className
 			)}
 		>

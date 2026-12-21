@@ -1,5 +1,5 @@
 // External libraries
-import { useCallback, useState } from 'react'
+import { Suspense, useCallback, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu } from 'lucide-react'
@@ -22,6 +22,7 @@ import Header from '@layout/Header.jsx'
 import Sidebar from '@layout/Sidebar.jsx'
 import ErrorFallback from '@shared/ErrorFallback.jsx'
 import Badge from '@ui/Badge.jsx'
+import Spinner from '@ui/Spinner.jsx'
 
 function DashboardLayout({ className, children }) {
 	const { pathname } = useLocation()
@@ -115,12 +116,25 @@ function DashboardLayout({ className, children }) {
 					isLoggingOut={logoutMutation.isPending}
 				/>
 
-				<main className={cn('min-w-0 flex-1 p-4 sm:p-6 lg:p-8', className)}>
+				<main
+					className={cn(
+						'min-w-0 flex-1 p-4 sm:p-6 lg:p-8 print:p-0',
+						className
+					)}
+				>
 					<ErrorBoundary
 						FallbackComponent={ErrorFallback}
 						resetKeys={[pathname]}
 					>
-						{children ?? <Outlet />}
+						<Suspense
+							fallback={
+								<div className="flex min-h-[45vh] items-center justify-center">
+									<Spinner size="lg" />
+								</div>
+							}
+						>
+							{children ?? <Outlet />}
+						</Suspense>
 					</ErrorBoundary>
 				</main>
 			</div>

@@ -8,6 +8,7 @@ import {
 	FileHeart,
 	Hash,
 	Pencil,
+	RotateCcw,
 	Scale,
 	User,
 	UserX,
@@ -20,7 +21,10 @@ import { usePet } from '@hooks/usePets.js'
 import { useBookingStore } from '@store/booking.store.js'
 
 // Constants, config & utils
-import { APPOINTMENT_STATUS_LABELS } from '@constants/appointments.js'
+import {
+	APPOINTMENT_STATUS,
+	APPOINTMENT_STATUS_LABELS,
+} from '@constants/appointments.js'
 import {
 	PET_GENDER_LABELS,
 	getPetSpeciesTheme,
@@ -28,6 +32,7 @@ import {
 } from '@constants/pets.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
+import { getTodayDateString } from '@utils/date.js'
 import { formatDate, formatPrice, formatVetName } from '@utils/formatters.js'
 import { getMediaUrl } from '@utils/media-url.js'
 
@@ -123,6 +128,16 @@ function PetDetailPage() {
 	const handleBookAppointment = () => {
 		useBookingStore.getState().prefillBooking({ petId: pet.id })
 		navigate(`${ROUTES.CLIENT.BOOKING}?petId=${encodeURIComponent(pet.id)}`)
+	}
+
+	const handleRebookAppointment = (appt) => {
+		useBookingStore.getState().prefillBooking({
+			service: appt.service || appt.serviceId || null,
+			vet: appt.vet || appt.vetId || null,
+			petId: pet.id,
+			date: getTodayDateString(),
+		})
+		navigate(ROUTES.CLIENT.BOOKING)
 	}
 
 	return (
@@ -347,11 +362,23 @@ function PetDetailPage() {
 											/>
 											{formatVetName(appt.vet)}
 										</span>
-										{appt.service?.price !== undefined ? (
-											<span className="font-semibold text-ink">
-												{formatPrice(appt.service.price, 'грн')}
-											</span>
-										) : null}
+										<div className="flex items-center gap-2">
+											{appt.service?.price !== undefined ? (
+												<span className="font-semibold text-ink">
+													{formatPrice(appt.service.price, 'грн')}
+												</span>
+											) : null}
+											{appt.status === APPOINTMENT_STATUS.COMPLETED ? (
+												<Button
+													variant="outline"
+													size="sm"
+													leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+													onClick={() => handleRebookAppointment(appt)}
+												>
+													Повторити запис
+												</Button>
+											) : null}
+										</div>
 									</div>
 								</Card>
 							))}

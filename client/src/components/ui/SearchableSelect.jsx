@@ -45,6 +45,7 @@ function SearchableSelect({
 
 	const [isOpen, setIsOpen] = useState(false)
 	const [searchQuery, setSearchQuery] = useState('')
+	const [activeIndex, setActiveIndex] = useState(0)
 	const [cachedSelected, setCachedSelected] = useState(null)
 
 	const debouncedQuery = useDebounce(searchQuery, 250)
@@ -58,6 +59,7 @@ function SearchableSelect({
 	const closeDropdown = () => {
 		setIsOpen(false)
 		setSearchQuery('')
+		setActiveIndex(0)
 		if (isAsyncSearch) {
 			onSearchChange('')
 		}
@@ -75,6 +77,7 @@ function SearchableSelect({
 			) {
 				setIsOpen(false)
 				setSearchQuery('')
+				setActiveIndex(0)
 			}
 		}
 
@@ -85,6 +88,7 @@ function SearchableSelect({
 			event.stopImmediatePropagation()
 			setIsOpen(false)
 			setSearchQuery('')
+			setActiveIndex(0)
 			triggerRef.current?.focus()
 		}
 
@@ -127,13 +131,50 @@ function SearchableSelect({
 		})
 	}, [isAsyncSearch, normalizedQuery, options])
 
+	const showEmptyOption = Boolean(emptyOptionLabel && !normalizedQuery)
+	const navigableItems = useMemo(() => {
+		const list = showEmptyOption ? [{ __isEmptyOption: true }] : []
+		for (const option of filteredOptions) {
+			list.push(option)
+		}
+		return list
+	}, [filteredOptions, showEmptyOption])
+
+	const resolvedActiveIndex =
+		navigableItems.length === 0
+			? -1
+			: activeIndex >= 0 && activeIndex < navigableItems.length
+				? activeIndex
+				: 0
+
+	const activeOptionDomId =
+		isOpen && resolvedActiveIndex >= 0
+			? `${listboxId}-opt-${resolvedActiveIndex}`
+			: undefined
+
+	useEffect(() => {
+		if (!isOpen || !activeOptionDomId) return
+		const el = document.getElementById(activeOptionDomId)
+		el?.scrollIntoView({ block: 'nearest' })
+	}, [activeOptionDomId, isOpen])
+
 	const toggleDropdown = () => {
 		if (disabled) return
 		if (isOpen) {
 			closeDropdown()
 			return
 		}
+		setActiveIndex(0)
 		setIsOpen(true)
+	}
+
+	const handleTriggerKeyDown = (event) => {
+		if (disabled || isOpen) return
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault()
+			setActiveIndex(0)
+			setIsOpen(true)
+		}
 	}
 
 	const handleSelect = (nextOptionOrEmpty) => {
@@ -148,11 +189,42 @@ function SearchableSelect({
 		triggerRef.current?.focus()
 	}
 
+	const handleSearchKeyDown = (event) => {
+		if (event.key === 'ArrowDown') {
+			event.preventDefault()
+			if (navigableItems.length > 0) {
+				setActiveIndex((resolvedActiveIndex + 1) % navigableItems.length)
+			}
+			return
+		}
+
+		if (event.key === 'ArrowUp') {
+			event.preventDefault()
+			if (navigableItems.length > 0) {
+				setActiveIndex(
+					(resolvedActiveIndex - 1 + navigableItems.length) %
+						navigableItems.length
+				)
+			}
+			return
+		}
+
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			event.stopPropagation()
+			if (resolvedActiveIndex >= 0 && navigableItems[resolvedActiveIndex]) {
+				const target = navigableItems[resolvedActiveIndex]
+				handleSelect(target.__isEmptyOption ? null : target)
+			}
+		}
+	}
+
 	const handleClear = (event) => {
 		event.stopPropagation()
 		setCachedSelected(null)
 		onChange?.('')
 		setSearchQuery('')
+		setActiveIndex(0)
 		triggerRef.current?.focus()
 	}
 
@@ -196,6 +268,7 @@ function SearchableSelect({
 					aria-describedby={error ? errorId : undefined}
 					aria-label={ariaLabel || label || placeholder}
 					onClick={toggleDropdown}
+					onKeyDown={handleTriggerKeyDown}
 					className={cn(
 						'flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-surface px-3.5 text-left text-sm transition duration-150 focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-65',
 						error
@@ -259,8 +332,17 @@ function SearchableSelect({
 								<input
 									ref={searchInputRef}
 									type="text"
+									role="combobox"
+									aria-expanded={isOpen}
+									aria-controls={listboxId}
+									aria-activedescendant={activeOptionDomId}
+									aria-autocomplete="list"
 									value={searchQuery}
-									onChange={(event) => setSearchQuery(event.target.value)}
+									onChange={(event) => {
+										setSearchQuery(event.target.value)
+										setActiveIndex(0)
+									}}
+									onKeyDown={handleSearchKeyDown}
 									placeholder={searchPlaceholder}
 									aria-label={searchPlaceholder}
 									className="h-9 w-full rounded-xl border border-border-subtle bg-surface pr-8 pl-8 text-sm text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -273,7 +355,11 @@ function SearchableSelect({
 								) : searchQuery ? (
 									<button
 										type="button"
-										onClick={() => setSearchQuery('')}
+										onClick={() => {
+											setSearchQuery('')
+											setActiveIndex(0)
+											searchInputRef.current?.focus()
+										}}
 										aria-label="Очистити пошук"
 										className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
 									>
@@ -292,17 +378,22 @@ function SearchableSelect({
 							aria-label={listboxLabel}
 							className="max-h-60 overflow-y-auto p-1.5"
 						>
-							{emptyOptionLabel && !normalizedQuery ? (
+							{showEmptyOption ? (
 								<button
+									id={`${listboxId}-opt-0`}
 									type="button"
 									role="option"
 									aria-selected={!value}
+									onMouseEnter={() => setActiveIndex(0)}
 									onClick={() => handleSelect(null)}
 									className={cn(
 										'mb-0.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
 										!value
 											? 'bg-primary-soft font-semibold text-ink'
-											: 'text-ink-muted hover:bg-subtle hover:text-ink'
+											: resolvedActiveIndex === 0
+												? 'bg-subtle text-ink'
+												: 'text-ink-muted hover:bg-subtle hover:text-ink',
+										resolvedActiveIndex === 0 && 'ring-1 ring-primary/35'
 									)}
 								>
 									<span className="truncate">{emptyOptionLabel}</span>
@@ -327,21 +418,28 @@ function SearchableSelect({
 								</p>
 							) : (
 								<div className="space-y-0.5">
-									{filteredOptions.map((option) => {
+									{filteredOptions.map((option, idx) => {
+										const navIndex = showEmptyOption ? idx + 1 : idx
 										const isSelected = String(option.value) === String(value)
+										const isActive = resolvedActiveIndex === navIndex
 
 										return (
 											<button
+												id={`${listboxId}-opt-${navIndex}`}
 												key={option.value}
 												type="button"
 												role="option"
 												aria-selected={isSelected}
+												onMouseEnter={() => setActiveIndex(navIndex)}
 												onClick={() => handleSelect(option)}
 												className={cn(
 													'flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
 													isSelected
 														? 'bg-primary-soft font-semibold text-ink'
-														: 'text-ink hover:bg-subtle'
+														: isActive
+															? 'bg-subtle text-ink'
+															: 'text-ink hover:bg-subtle',
+													isActive && 'ring-1 ring-primary/35'
 												)}
 											>
 												<span className="min-w-0 flex-1">

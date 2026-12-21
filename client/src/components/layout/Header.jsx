@@ -89,7 +89,7 @@ function Header({
 		<header
 			ref={headerRef}
 			className={cn(
-				'sticky top-0 z-30 border-b border-border-subtle transition-colors duration-200 motion-reduce:transition-none',
+				'sticky top-0 z-30 border-b border-border-subtle transition-colors duration-200 motion-reduce:transition-none print:hidden',
 				isWorkspace ? 'bg-page' : 'bg-page/90 backdrop-blur-md',
 				className
 			)}

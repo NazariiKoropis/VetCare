@@ -26,6 +26,7 @@ const invalidateUserDependencies = (queryClient) =>
 		queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.slots() }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 	])
 
 const useUsers = (params = {}, options = {}) => {
@@ -77,11 +78,16 @@ const useDeleteUser = (options = {}) => {
 				queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.pets.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all }),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.medicalRecords.all,
+				}),
 				queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all }),
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.appointments.slots(),
 				}),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 			])
 			await onSuccess?.(response, variables, context)
 		},

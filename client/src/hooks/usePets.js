@@ -70,7 +70,10 @@ const useCreatePet = (options = {}) => {
 			return createPet(payload, photo)
 		},
 		onSuccess: async (response, variables, context) => {
-			await queryClient.invalidateQueries({ queryKey: queryKeys.pets.all })
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.pets.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+			])
 			await onSuccess?.(response, variables, context)
 		},
 		...restOptions,
@@ -107,7 +110,10 @@ const useDeletePet = (options = {}) => {
 	return useMutation({
 		mutationFn: deletePet,
 		onSuccess: async (response, variables, context) => {
-			await queryClient.invalidateQueries({ queryKey: queryKeys.pets.all })
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.pets.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+			])
 			await onSuccess?.(response, variables, context)
 		},
 		...restOptions,

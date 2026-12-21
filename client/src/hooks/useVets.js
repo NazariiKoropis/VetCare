@@ -62,6 +62,7 @@ const useCreateVet = (options = {}) => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 			])
 			await onSuccess?.(response, variables, context)
 		},
@@ -106,6 +107,7 @@ const useDeleteVet = (options = {}) => {
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.appointments.slots(),
 				}),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 			])
 			await onSuccess?.(response, variables, context)
 		},

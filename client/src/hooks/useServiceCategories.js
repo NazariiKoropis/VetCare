@@ -27,6 +27,7 @@ const invalidateServiceCategoryDependencies = (queryClient) =>
 		}),
 		queryClient.invalidateQueries({ queryKey: queryKeys.services.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.vets.all }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 	])
 
 const useServiceCategories = (params = {}, options = {}) => {

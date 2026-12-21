@@ -26,6 +26,7 @@ const invalidateAppointmentDependencies = (queryClient) =>
 		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.slots() }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.pets.details() }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 	])
 
 const useAvailableSlots = (params = {}, options = {}) => {

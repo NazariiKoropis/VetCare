@@ -52,7 +52,10 @@ const useCreateService = (options = {}) => {
 	return useMutation({
 		mutationFn: createService,
 		onSuccess: async (response, variables, context) => {
-			await queryClient.invalidateQueries({ queryKey: queryKeys.services.all })
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.services.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+			])
 			await onSuccess?.(response, variables, context)
 		},
 		...restOptions,
@@ -73,6 +76,7 @@ const useUpdateService = (options = {}) => {
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.appointments.slots(),
 				}),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 			])
 			await onSuccess?.(response, variables, context)
 		},
@@ -93,6 +97,7 @@ const useDeleteService = (options = {}) => {
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.appointments.slots(),
 				}),
+				queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 			])
 			await onSuccess?.(response, variables, context)
 		},

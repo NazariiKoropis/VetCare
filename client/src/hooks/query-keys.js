@@ -114,6 +114,11 @@ const queryKeys = {
 			cleanQueryParams(params),
 		],
 	},
+
+	admin: {
+		all: ['admin'],
+		stats: () => ['admin', 'stats'],
+	},
 }
 
 export { queryKeys }

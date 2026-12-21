@@ -26,6 +26,7 @@ const invalidatePetSpeciesDependencies = (queryClient) =>
 		queryClient.invalidateQueries({ queryKey: queryKeys.pets.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all }),
 		queryClient.invalidateQueries({ queryKey: queryKeys.medicalRecords.all }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
 	])
 
 const usePetSpecies = (params = {}, options = {}) => {

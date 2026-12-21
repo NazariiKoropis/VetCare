@@ -43,7 +43,7 @@ class PetsService {
 	}
 
 	async getAll(query = {}) {
-		const { search, ownerId, speciesId, gender, sortBy, sortOrder, page, limit } = query
+		const { search, ownerId, vetId, speciesId, gender, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 
 		const where = {}
@@ -52,13 +52,21 @@ class PetsService {
 			where.ownerId = ownerId
 		}
 
+		if (vetId) {
+			where.appointments = {
+				some: { vetId }
+			}
+		}
+
 		if (search) {
 			where.OR = [
 				{ name: { contains: search, mode: 'insensitive' } },
 				{ breed: { contains: search, mode: 'insensitive' } },
+				{ species: { name: { contains: search, mode: 'insensitive' } } },
 				{ owner: { firstName: { contains: search, mode: 'insensitive' } } },
 				{ owner: { lastName: { contains: search, mode: 'insensitive' } } },
-				{ owner: { email: { contains: search, mode: 'insensitive' } } }
+				{ owner: { email: { contains: search, mode: 'insensitive' } } },
+				{ owner: { phone: { contains: search, mode: 'insensitive' } } }
 			]
 		}
 
@@ -72,15 +80,21 @@ class PetsService {
 
 		const orderBy = buildOrderBy(sortBy, sortOrder, PET_SORT_MAP, DEFAULT_PET_ORDER_BY)
 
-		const [pets, total] = await Promise.all([
+		const [rawPets, total] = await Promise.all([
 			prisma.pet.findMany({
 				where,
 				include: {
 					species: { select: petSpeciesSelect },
 					owner: { select: ownerContactSelect },
+					appointments: {
+						...(vetId && { where: { vetId } }),
+						select: { date: true },
+						orderBy: { date: 'desc' },
+						take: 1
+					},
 					_count: {
 						select: {
-							appointments: true,
+							appointments: vetId ? { where: { vetId } } : true,
 							medicalRecords: true
 						}
 					}
@@ -91,6 +105,11 @@ class PetsService {
 			}),
 			prisma.pet.count({ where })
 		])
+
+		const pets = rawPets.map(({ appointments, ...pet }) => ({
+			...pet,
+			lastVisitDate: appointments?.[0]?.date ?? null
+		}))
 
 		return {
 			pets,

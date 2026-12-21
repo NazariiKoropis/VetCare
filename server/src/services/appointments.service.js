@@ -256,7 +256,7 @@ class AppointmentsService {
 	}
 
 	async getAll(user, query = {}) {
-		const { date, from, to, status, vetId, petId, serviceId, sortBy, sortOrder, page, limit } = query
+		const { search, date, from, to, status, vetId, petId, serviceId, sortBy, sortOrder, page, limit } = query
 		const { skip, take, page: currentPage, limit: currentLimit } = getPaginationParams({ page, limit })
 		const where = {}
 
@@ -291,6 +291,23 @@ class AppointmentsService {
 
 		if (status) {
 			where.status = status
+		}
+
+		if (search) {
+			where.AND = [
+				{
+					OR: [
+						{ pet: { name: { contains: search, mode: 'insensitive' } } },
+						{ pet: { species: { name: { contains: search, mode: 'insensitive' } } } },
+						{ pet: { owner: { firstName: { contains: search, mode: 'insensitive' } } } },
+						{ pet: { owner: { lastName: { contains: search, mode: 'insensitive' } } } },
+						{ pet: { owner: { email: { contains: search, mode: 'insensitive' } } } },
+						{ vet: { user: { firstName: { contains: search, mode: 'insensitive' } } } },
+						{ vet: { user: { lastName: { contains: search, mode: 'insensitive' } } } },
+						{ service: { title: { contains: search, mode: 'insensitive' } } }
+					]
+				}
+			]
 		}
 
 		const orderBy = buildOrderBy(sortBy, sortOrder, APPOINTMENT_SORT_MAP, DEFAULT_APPOINTMENT_ORDER_BY)

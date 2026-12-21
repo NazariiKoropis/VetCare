@@ -5,6 +5,7 @@ import {
 	uuidField,
 	timeField,
 	dateStringField,
+	searchField,
 	createListQuerySchema
 } from '#validations/common.validation.js'
 
@@ -21,6 +22,7 @@ const availableSlotsQuerySchema = z.object({
 const appointmentsQuerySchema = createListQuerySchema({
 	sortFields: ['date', 'status'],
 	filters: {
+		search: searchField,
 		date: dateStringField.optional(),
 		from: dateStringField.optional(),
 		to: dateStringField.optional(),

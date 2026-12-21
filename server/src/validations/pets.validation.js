@@ -66,6 +66,7 @@ const petsQuerySchema = createListQuerySchema({
 	filters: {
 		search: searchField,
 		ownerId: uuidField('Owner ID').optional(),
+		vetId: uuidField('Veterinarian ID').optional(),
 		speciesId: uuidField('Species ID').optional(),
 		gender: z
 			.enum(Gender, {

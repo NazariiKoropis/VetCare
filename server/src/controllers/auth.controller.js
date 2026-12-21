@@ -1,5 +1,11 @@
 import { authService } from '#services/auth.service.js'
-import { COOKIE_OPTIONS, CLEAR_COOKIE_OPTIONS } from '#configs/cookie.config.js'
+import {
+	COOKIE_OPTIONS,
+	CLEAR_COOKIE_OPTIONS,
+	SESSION_HINT_COOKIE_NAME,
+	SESSION_HINT_COOKIE_OPTIONS,
+	CLEAR_SESSION_HINT_COOKIE_OPTIONS
+} from '#configs/cookie.config.js'
 
 class AuthController {
 	register = async (req, res) => {
@@ -7,6 +13,7 @@ class AuthController {
 		const result = await authService.register(req.body, userAgent)
 
 		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
+		res.cookie(SESSION_HINT_COOKIE_NAME, '1', SESSION_HINT_COOKIE_OPTIONS)
 
 		res.status(201).json({
 			success: true,
@@ -24,6 +31,7 @@ class AuthController {
 		const result = await authService.login(email, password, userAgent)
 
 		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
+		res.cookie(SESSION_HINT_COOKIE_NAME, '1', SESSION_HINT_COOKIE_OPTIONS)
 
 		res.status(200).json({
 			success: true,
@@ -41,6 +49,7 @@ class AuthController {
 		await authService.logout(refreshToken)
 
 		res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+		res.clearCookie(SESSION_HINT_COOKIE_NAME, CLEAR_SESSION_HINT_COOKIE_OPTIONS)
 
 		res.status(200).json({
 			success: true,
@@ -53,6 +62,7 @@ class AuthController {
 		await authService.logoutAll(req.user.id)
 
 		res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+		res.clearCookie(SESSION_HINT_COOKIE_NAME, CLEAR_SESSION_HINT_COOKIE_OPTIONS)
 
 		res.status(200).json({
 			success: true,
@@ -64,18 +74,26 @@ class AuthController {
 	refresh = async (req, res) => {
 		const { refreshToken } = req.cookies
 		const userAgent = req.headers['user-agent'] || 'Unknown Device'
-		const result = await authService.refresh(refreshToken, userAgent)
 
-		res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
+		try {
+			const result = await authService.refresh(refreshToken, userAgent)
 
-		res.status(200).json({
-			success: true,
-			message: 'Tokens refreshed successfully',
-			data: {
-				user: result.user,
-				accessToken: result.accessToken
-			}
-		})
+			res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS)
+			res.cookie(SESSION_HINT_COOKIE_NAME, '1', SESSION_HINT_COOKIE_OPTIONS)
+
+			res.status(200).json({
+				success: true,
+				message: 'Tokens refreshed successfully',
+				data: {
+					user: result.user,
+					accessToken: result.accessToken
+				}
+			})
+		} catch (error) {
+			res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+			res.clearCookie(SESSION_HINT_COOKIE_NAME, CLEAR_SESSION_HINT_COOKIE_OPTIONS)
+			throw error
+		}
 	}
 
 	getMe = async (req, res) => {
@@ -127,6 +145,7 @@ class AuthController {
 
 		if (isCurrentSession) {
 			res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS)
+			res.clearCookie(SESSION_HINT_COOKIE_NAME, CLEAR_SESSION_HINT_COOKIE_OPTIONS)
 		}
 
 		res.status(200).json({

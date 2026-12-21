@@ -10,6 +10,35 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
   const apiOrigin = env.VITE_API_ORIGIN || 'http://localhost:5000'
 
+  const baseSecurityHeaders = {
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  }
+
+  const devCsp = [
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ')
+
+  const prodCsp = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${apiOrigin} https:`,
+    `connect-src 'self' ${apiOrigin}`,
+    'frame-src https://www.openstreetmap.org https://www.google.com',
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
@@ -35,6 +64,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+      headers: {
+        ...baseSecurityHeaders,
+        'Content-Security-Policy': devCsp,
+      },
       proxy: {
         '/api': {
           target: apiOrigin,
@@ -44,6 +77,14 @@ export default defineConfig(({ mode }) => {
           target: apiOrigin,
           changeOrigin: true,
         },
+      },
+    },
+    preview: {
+      port: 4173,
+      headers: {
+        ...baseSecurityHeaders,
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'Content-Security-Policy': prodCsp,
       },
     },
   }

@@ -11,30 +11,12 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1.0"
 		/>
-		<title>VetCare</title>
-		<script>
-			;(function () {
-				try {
-					var saved = localStorage.getItem('vetcare_theme')
-					var prefersDark =
-						window.matchMedia &&
-						window.matchMedia('(prefers-color-scheme: dark)').matches
-
-					var theme =
-						saved === 'light' || saved === 'dark'
-							? saved
-							: prefersDark
-								? 'dark'
-								: 'light'
-					var root = document.documentElement
-
-					root.setAttribute('data-theme', theme)
-					root.classList.toggle('dark', theme === 'dark')
-				} catch (e) {
-					document.documentElement.setAttribute('data-theme', 'light')
-				}
-			})()
-		</script>
+		<meta
+			name="description"
+			content="Сучасна ветеринарна клініка VetCare: доказова медицина без стресу для тварин, прозорі тарифи, онлайн-запис до лікаря та електронна медкартка улюбленця."
+		/>
+		<title>VetCare — Сучасна ветеринарна клініка</title>
+		<script src="/theme-init.js"></script>
 	</head>
 	<body>
 		<div id="root"></div>

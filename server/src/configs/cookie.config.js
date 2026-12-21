@@ -25,6 +25,23 @@ const CLEAR_COOKIE_OPTIONS = {
 	secure: process.env.NODE_ENV === 'production'
 }
 
+const SESSION_HINT_COOKIE_NAME = 'vetcare_has_session'
+
+const SESSION_HINT_COOKIE_OPTIONS = {
+	maxAge: COOKIE_MAX_AGE_MS,
+	httpOnly: false,
+	sameSite: 'lax',
+	secure: process.env.NODE_ENV === 'production',
+	path: '/'
+}
+
+const CLEAR_SESSION_HINT_COOKIE_OPTIONS = {
+	httpOnly: false,
+	sameSite: 'lax',
+	secure: process.env.NODE_ENV === 'production',
+	path: '/'
+}
+
 export {
 	REFRESH_TOKEN_DAYS,
 	SESSION_CLEANUP_INTERVAL_MINUTES,
@@ -33,5 +50,8 @@ export {
 	JWT_REFRESH_EXPIRES_IN,
 	COOKIE_MAX_AGE_MS,
 	COOKIE_OPTIONS,
-	CLEAR_COOKIE_OPTIONS
+	CLEAR_COOKIE_OPTIONS,
+	SESSION_HINT_COOKIE_NAME,
+	SESSION_HINT_COOKIE_OPTIONS,
+	CLEAR_SESSION_HINT_COOKIE_OPTIONS
 }

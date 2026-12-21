@@ -1,6 +1,9 @@
 // External libraries
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Search, X } from 'lucide-react'
+
+// API & hooks
+import { useDebounce } from '@hooks/useDebounce.js'
 
 // Constants, config & utils
 import { cn } from '@utils/cn.js'
@@ -10,6 +13,8 @@ function SearchableSelect({
 	options = [],
 	value = '',
 	onChange,
+	onSearchChange,
+	selectedLabelFallback = '',
 	label,
 	error,
 	required = false,
@@ -24,6 +29,7 @@ function SearchableSelect({
 	listboxLabel = 'Список опцій',
 	icon: Icon,
 	isLoading = false,
+	isFetching = false,
 	disabled = false,
 	className,
 	containerClassName,
@@ -39,6 +45,23 @@ function SearchableSelect({
 
 	const [isOpen, setIsOpen] = useState(false)
 	const [searchQuery, setSearchQuery] = useState('')
+	const [cachedSelected, setCachedSelected] = useState(null)
+
+	const debouncedQuery = useDebounce(searchQuery, 250)
+	const isAsyncSearch = typeof onSearchChange === 'function'
+
+	useEffect(() => {
+		if (!isAsyncSearch) return
+		onSearchChange(debouncedQuery.trim())
+	}, [debouncedQuery, isAsyncSearch, onSearchChange])
+
+	const closeDropdown = () => {
+		setIsOpen(false)
+		setSearchQuery('')
+		if (isAsyncSearch) {
+			onSearchChange('')
+		}
+	}
 
 	useEffect(() => {
 		if (!isOpen) return undefined
@@ -74,14 +97,26 @@ function SearchableSelect({
 		}
 	}, [isOpen])
 
-	const selectedOption = useMemo(
+	const liveMatch = useMemo(
 		() => options.find((opt) => String(opt.value) === String(value)) || null,
 		[options, value]
 	)
 
+	const selectedOption = useMemo(() => {
+		if (!value) return null
+		if (liveMatch) return liveMatch
+		if (cachedSelected && String(cachedSelected.value) === String(value)) {
+			return cachedSelected
+		}
+		if (selectedLabelFallback) {
+			return { value, label: selectedLabelFallback }
+		}
+		return null
+	}, [cachedSelected, liveMatch, selectedLabelFallback, value])
+
 	const normalizedQuery = searchQuery.trim().toLowerCase()
 	const filteredOptions = useMemo(() => {
-		if (!normalizedQuery) return options
+		if (!normalizedQuery || isAsyncSearch) return options
 		return options.filter((option) => {
 			const optLabel = String(option.label ?? '').toLowerCase()
 			const optSubtitle = String(option.subtitle ?? '').toLowerCase()
@@ -90,27 +125,32 @@ function SearchableSelect({
 				optSubtitle.includes(normalizedQuery)
 			)
 		})
-	}, [options, normalizedQuery])
+	}, [isAsyncSearch, normalizedQuery, options])
 
 	const toggleDropdown = () => {
 		if (disabled) return
 		if (isOpen) {
-			setIsOpen(false)
-			setSearchQuery('')
+			closeDropdown()
 			return
 		}
 		setIsOpen(true)
 	}
 
-	const handleSelect = (nextValue) => {
-		onChange?.(nextValue)
-		setIsOpen(false)
-		setSearchQuery('')
+	const handleSelect = (nextOptionOrEmpty) => {
+		if (!nextOptionOrEmpty) {
+			setCachedSelected(null)
+			onChange?.('')
+		} else {
+			setCachedSelected(nextOptionOrEmpty)
+			onChange?.(nextOptionOrEmpty.value)
+		}
+		closeDropdown()
 		triggerRef.current?.focus()
 	}
 
 	const handleClear = (event) => {
 		event.stopPropagation()
+		setCachedSelected(null)
 		onChange?.('')
 		setSearchQuery('')
 		triggerRef.current?.focus()
@@ -225,7 +265,12 @@ function SearchableSelect({
 									aria-label={searchPlaceholder}
 									className="h-9 w-full rounded-xl border border-border-subtle bg-surface pr-8 pl-8 text-sm text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								/>
-								{searchQuery ? (
+								{isFetching ? (
+									<Loader2
+										aria-hidden="true"
+										className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-primary"
+									/>
+								) : searchQuery ? (
 									<button
 										type="button"
 										onClick={() => setSearchQuery('')}
@@ -252,7 +297,7 @@ function SearchableSelect({
 									type="button"
 									role="option"
 									aria-selected={!value}
-									onClick={() => handleSelect('')}
+									onClick={() => handleSelect(null)}
 									className={cn(
 										'mb-0.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
 										!value
@@ -276,7 +321,9 @@ function SearchableSelect({
 								</p>
 							) : filteredOptions.length === 0 ? (
 								<p className="px-3 py-4 text-center text-xs text-ink-muted">
-									{options.length === 0 ? emptyText : notFoundText}
+									{options.length === 0 && !normalizedQuery
+										? emptyText
+										: notFoundText}
 								</p>
 							) : (
 								<div className="space-y-0.5">
@@ -289,7 +336,7 @@ function SearchableSelect({
 												type="button"
 												role="option"
 												aria-selected={isSelected}
-												onClick={() => handleSelect(option.value)}
+												onClick={() => handleSelect(option)}
 												className={cn(
 													'flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
 													isSelected

@@ -18,7 +18,7 @@ import {
 import { getPetSpeciesTheme } from '@constants/pets.js'
 import { ROUTES } from '@constants/routes.js'
 import { getHexBadgeStyle } from '@utils/color-badge.js'
-import { formatDate, formatDuration } from '@utils/formatters.js'
+import { formatDate, formatDuration, formatFullName } from '@utils/formatters.js'
 
 // Components
 import Badge from '@ui/Badge.jsx'
@@ -42,12 +42,6 @@ const STATUS_ACTION_META = {
 		icon: XCircle,
 		className: 'text-danger hover:bg-danger-soft hover:text-danger',
 	},
-}
-
-const getOwnerName = (pet) => {
-	const owner = pet?.owner
-	const full = [owner?.firstName, owner?.lastName].filter(Boolean).join(' ').trim()
-	return full || owner?.email || 'Клієнт'
 }
 
 function VetAppointmentCard({
@@ -176,7 +170,7 @@ function VetAppointmentCard({
 							aria-hidden="true"
 							className="h-3.5 w-3.5 text-ink-faint"
 						/>
-						{getOwnerName(pet)}
+						{formatFullName(pet?.owner, 'Клієнт')}
 					</span>
 				</div>
 

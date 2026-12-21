@@ -37,12 +37,11 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 
 				{typeof resetErrorBoundary === 'function' ? (
 					<div className="mt-6 flex justify-center">
-						<Button onClick={resetErrorBoundary}>
-							<RefreshCw
-								aria-hidden="true"
-								className="h-4 w-4"
-							/>
-							<span>Спробувати ще раз</span>
+						<Button
+							onClick={resetErrorBoundary}
+							leftIcon={<RefreshCw className="h-4 w-4" />}
+						>
+							Спробувати ще раз
 						</Button>
 					</div>
 				) : null}

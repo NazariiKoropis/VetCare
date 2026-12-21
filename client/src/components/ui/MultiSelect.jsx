@@ -52,17 +52,18 @@ function MultiSelect({
 			if (event.key !== 'Escape') return
 			event.preventDefault()
 			event.stopPropagation()
+			event.stopImmediatePropagation()
 			setIsOpen(false)
 			setSearchQuery('')
 			triggerRef.current?.focus()
 		}
 
 		document.addEventListener('mousedown', handleDocumentMouseDown)
-		document.addEventListener('keydown', handleDocumentKeyDown)
+		document.addEventListener('keydown', handleDocumentKeyDown, true)
 
 		return () => {
 			document.removeEventListener('mousedown', handleDocumentMouseDown)
-			document.removeEventListener('keydown', handleDocumentKeyDown)
+			document.removeEventListener('keydown', handleDocumentKeyDown, true)
 		}
 	}, [isOpen])
 

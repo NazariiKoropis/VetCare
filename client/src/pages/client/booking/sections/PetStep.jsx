@@ -1,7 +1,7 @@
 // External libraries
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Check, PawPrint, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, PawPrint, Pencil, Plus, Trash2 } from 'lucide-react'
 
 // API & hooks
 import { useDeletePet, useMyPets } from '@hooks/usePets.js'
@@ -14,6 +14,7 @@ import { getMediaUrl } from '@utils/media-url.js'
 
 // Components
 import PetFormModal from '@components/pets/PetFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -124,19 +125,11 @@ function PetStep({ selectedPetId, onSelect }) {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити список улюбленців.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список улюбленців."
+					onRetry={refetch}
+				/>
 			) : pets.length === 0 ? (
 				<EmptyState
 					icon={PawPrint}

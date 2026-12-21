@@ -12,7 +12,6 @@ import {
 	Paperclip,
 	PawPrint,
 	Pill,
-	RefreshCw,
 	Stethoscope,
 	User,
 } from 'lucide-react'
@@ -26,18 +25,15 @@ import {
 
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
-import { formatDate } from '@utils/formatters.js'
+import { formatDate, formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function MedicalRecordDetailPage() {
 	const { id } = useParams()
@@ -128,19 +124,12 @@ function MedicalRecordDetailPage() {
 
 	if (isError) {
 		return (
-			<Card className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 sm:flex-row">
-				<p className="text-sm text-ink-muted">
-					{getErrorMessage(error, 'Не вдалося завантажити медичну картку.')}
-				</p>
-				<Button
-					variant="outline"
-					size="sm"
-					leftIcon={<RefreshCw className="h-4 w-4" />}
-					onClick={() => refetch()}
-				>
-					Повторити
-				</Button>
-			</Card>
+			<QueryErrorState
+				error={error}
+				fallback="Не вдалося завантажити медичну картку."
+				onRetry={refetch}
+				className="mx-auto max-w-3xl"
+			/>
 		)
 	}
 
@@ -231,11 +220,11 @@ function MedicalRecordDetailPage() {
 									to={`${ROUTES.VETS}/${encodeURIComponent(record.vet.userId)}`}
 									className="text-sm font-semibold text-ink transition-colors hover:text-primary"
 								>
-									{getVetName(record.vet)}
+									{formatVetName(record.vet)}
 								</Link>
 							) : (
 								<p className="text-sm font-semibold text-ink">
-									{getVetName(record.vet)}
+									{formatVetName(record.vet)}
 								</p>
 							)}
 						</div>

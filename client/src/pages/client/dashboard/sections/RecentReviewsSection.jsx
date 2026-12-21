@@ -1,21 +1,17 @@
 // External libraries
-import { MessageSquare, Pencil, RefreshCw, Star } from 'lucide-react'
+import { MessageSquare, Pencil, Star } from 'lucide-react'
 
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { formatDate } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { formatDate, formatVetName } from '@utils/formatters.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function RecentReviewsSection({
 	reviews,
@@ -54,19 +50,11 @@ function RecentReviewsSection({
 					<Card className="h-32 bg-subtle/60" />
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити ваші відгуки.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={onRefetch}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити ваші відгуки."
+					onRetry={onRefetch}
+				/>
 			) : reviews.length === 0 ? (
 				<EmptyState
 					icon={MessageSquare}
@@ -89,7 +77,7 @@ function RecentReviewsSection({
 								<div className="flex items-start justify-between gap-2">
 									<div className="min-w-0">
 										<p className="truncate text-sm font-bold text-ink">
-											{getVetName(review.vet)}
+											{formatVetName(review.vet)}
 										</p>
 										<p className="text-xs text-ink-faint tabular-nums">
 											{formatDate(review.createdAt)}

@@ -7,9 +7,9 @@ import {
 	Loader2,
 	Paperclip,
 	PawPrint,
-	RefreshCw,
 	RotateCcw,
 	Search,
+	Stethoscope,
 	User,
 	X,
 } from 'lucide-react'
@@ -18,15 +18,15 @@ import {
 import { useDebounce } from '@hooks/useDebounce.js'
 import { useMedicalRecords } from '@hooks/useMedicalRecords.js'
 import { useMyPets } from '@hooks/usePets.js'
-import { useVets } from '@hooks/useVets.js'
+import { useVet, useVets } from '@hooks/useVets.js'
 
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { formatDate } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { formatDate, formatVetName } from '@utils/formatters.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -34,15 +34,12 @@ import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Pagination from '@ui/Pagination.jsx'
+import SearchableSelect from '@ui/SearchableSelect.jsx'
 import Select from '@ui/Select.jsx'
 
 const DEFAULT_PAGE_LIMIT = 6
 const PAGE_LIMIT_OPTIONS = [6, 12, 24]
 const VALID_PAGE_LIMITS = new Set(PAGE_LIMIT_OPTIONS)
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function MedicalRecordsSkeleton() {
 	return (
@@ -75,6 +72,7 @@ function MedicalRecordsPage() {
 
 	const [searchInput, setSearchInput] = useState(urlSearch)
 	const debouncedSearch = useDebounce(searchInput, 280)
+	const [vetLookupQuery, setVetLookupQuery] = useState('')
 
 	useEffect(() => {
 		const trimmed = debouncedSearch.trim()
@@ -96,7 +94,14 @@ function MedicalRecordsPage() {
 	}, [debouncedSearch, setSearchParams, urlSearch])
 
 	const { data: petsResponse } = useMyPets({ page: 1, limit: 100 })
-	const { data: vetsResponse } = useVets({ page: 1, limit: 100 })
+	const { data: vetsResponse, isFetching: isVetsFetching } = useVets({
+		page: 1,
+		limit: 50,
+		search: vetLookupQuery || undefined,
+	})
+	const { data: selectedVetResponse } = useVet(vetId, {
+		enabled: Boolean(vetId),
+	})
 
 	const petOptions = (petsResponse?.data?.pets ?? []).map((pet) => ({
 		value: pet.id,
@@ -105,8 +110,12 @@ function MedicalRecordsPage() {
 
 	const vetOptions = (vetsResponse?.data?.vets ?? []).map((vet) => ({
 		value: vet.userId || vet.id,
-		label: getVetName(vet),
+		label: formatVetName(vet),
+		subtitle: vet.specialization,
 	}))
+	const selectedVetFallback = selectedVetResponse?.data?.vet
+		? formatVetName(selectedVetResponse.data.vet)
+		: ''
 
 	const hasInvalidDateRange = Boolean(from && to && from > to)
 
@@ -217,13 +226,20 @@ function MedicalRecordsPage() {
 						}
 					/>
 
-					<Select
-						aria-label="Фільтр за лікарем"
+					<SearchableSelect
+						ariaLabel="Фільтр за лікарем"
+						icon={Stethoscope}
+						isFetching={isVetsFetching}
+						onSearchChange={setVetLookupQuery}
+						selectedLabelFallback={selectedVetFallback}
+						emptyOptionLabel="Усі лікарі"
 						placeholder="Усі лікарі"
+						allowClear
+						searchPlaceholder="Пошук лікаря за імʼям..."
 						options={vetOptions}
 						value={vetId}
-						onChange={(event) =>
-							updateParams({ vetId: event.target.value, page: 1 })
+						onChange={(nextVetId) =>
+							updateParams({ vetId: nextVetId, page: 1 })
 						}
 					/>
 
@@ -298,19 +314,11 @@ function MedicalRecordsPage() {
 			{hasInvalidDateRange ? null : isPending ? (
 				<MedicalRecordsSkeleton />
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити медичні картки.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити медичні картки."
+					onRetry={refetch}
+				/>
 			) : records.length === 0 ? (
 				<EmptyState
 					icon={FileHeart}
@@ -407,7 +415,7 @@ function MedicalRecordsPage() {
 											aria-hidden="true"
 											className="h-3.5 w-3.5 text-ink-faint"
 										/>
-										{getVetName(record.vet)}
+										{formatVetName(record.vet)}
 									</span>
 									<Button
 										type="link"

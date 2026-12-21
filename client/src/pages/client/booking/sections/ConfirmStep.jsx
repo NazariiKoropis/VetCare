@@ -9,16 +9,17 @@ import {
 } from 'lucide-react'
 
 // Constants, config & utils
-import { formatDate, formatDuration, formatPrice } from '@utils/formatters.js'
+import {
+	formatDate,
+	formatDuration,
+	formatPrice,
+	formatVetName,
+} from '@utils/formatters.js'
 
 // Components
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import Textarea from '@ui/Textarea.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function ConfirmStep({
 	service,
@@ -100,7 +101,7 @@ function ConfirmStep({
 					</span>
 					<div className="min-w-0">
 						<p className="text-xs font-medium text-ink-faint">Лікар</p>
-						<p className="text-sm font-bold text-ink">{getVetName(vet)}</p>
+						<p className="text-sm font-bold text-ink">{formatVetName(vet)}</p>
 						{vet?.specialization ? (
 							<p className="mt-0.5 truncate text-xs text-ink-muted">
 								{vet.specialization}

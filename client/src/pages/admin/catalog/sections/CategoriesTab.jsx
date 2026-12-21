@@ -28,6 +28,7 @@ import {
 } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -161,6 +162,9 @@ function CategoriesTab() {
 		data: categoriesResponse,
 		isPending,
 		isFetching,
+		isError,
+		error,
+		refetch,
 	} = useServiceCategories({
 		page,
 		limit,
@@ -254,6 +258,12 @@ function CategoriesTab() {
 
 			{isPending ? (
 				<Card className="h-40 animate-pulse bg-subtle/60" />
+			) : isError ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити категорії послуг."
+					onRetry={refetch}
+				/>
 			) : categories.length === 0 ? (
 				<EmptyState
 					title="Категорій не знайдено"

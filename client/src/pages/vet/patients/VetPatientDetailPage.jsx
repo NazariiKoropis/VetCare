@@ -8,7 +8,6 @@ import {
 	Hash,
 	Mail,
 	Phone,
-	RefreshCw,
 	Scale,
 	User,
 	UserX,
@@ -26,21 +25,16 @@ import {
 } from '@constants/pets.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { formatDate } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { formatDate, formatFullName, formatVetName } from '@utils/formatters.js'
 import { getMediaUrl } from '@utils/media-url.js'
 
 // Components
 import MedicalAttachmentsList from '@components/medical-records/MedicalAttachmentsList.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getPersonName = (user) =>
-	[user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
-	user?.email ||
-	'—'
 
 function VetPatientDetailPage() {
 	const { id } = useParams()
@@ -99,19 +93,12 @@ function VetPatientDetailPage() {
 
 	if (isError) {
 		return (
-			<Card className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 sm:flex-row">
-				<p className="text-sm text-ink-muted">
-					{getErrorMessage(error, 'Не вдалося завантажити картку пацієнта.')}
-				</p>
-				<Button
-					variant="outline"
-					size="sm"
-					leftIcon={<RefreshCw className="h-4 w-4" />}
-					onClick={() => refetch()}
-				>
-					Повторити
-				</Button>
-			</Card>
+			<QueryErrorState
+				error={error}
+				fallback="Не вдалося завантажити картку пацієнта."
+				onRetry={refetch}
+				className="mx-auto max-w-3xl"
+			/>
 		)
 	}
 
@@ -213,7 +200,7 @@ function VetPatientDetailPage() {
 										aria-hidden="true"
 										className="h-3.5 w-3.5 text-primary"
 									/>
-									{getPersonName(owner)}
+									{formatFullName(owner)}
 								</p>
 								{owner.phone ? (
 									<a
@@ -371,7 +358,7 @@ function VetPatientDetailPage() {
 										{appt.service?.title || 'Ветеринарний прийом'}
 									</p>
 									<div className="flex items-center justify-between gap-2 pt-1 text-xs text-ink-muted">
-										<span>Лікар: {getPersonName(appt.vet?.user)}</span>
+										<span>Лікар: {formatVetName(appt.vet)}</span>
 										<Button
 											type="link"
 											to={`${ROUTES.VET.ROOT}/appointments/${encodeURIComponent(appt.id)}`}
@@ -417,7 +404,7 @@ function VetPatientDetailPage() {
 												{record.diagnosis}
 											</h3>
 											<p className="text-xs text-ink-faint">
-												{getPersonName(record.vet?.user)}
+												{formatVetName(record.vet)}
 											</p>
 										</div>
 										<span className="text-xs text-ink-faint tabular-nums">

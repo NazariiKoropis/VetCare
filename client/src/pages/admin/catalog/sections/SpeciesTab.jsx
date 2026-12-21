@@ -28,6 +28,7 @@ import {
 } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -147,6 +148,9 @@ function SpeciesTab() {
 		data: speciesResponse,
 		isPending,
 		isFetching,
+		isError,
+		error,
+		refetch,
 	} = usePetSpecies({
 		page,
 		limit,
@@ -238,6 +242,12 @@ function SpeciesTab() {
 
 			{isPending ? (
 				<Card className="h-40 animate-pulse bg-subtle/60" />
+			) : isError ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити види тварин."
+					onRetry={refetch}
+				/>
 			) : speciesList.length === 0 ? (
 				<EmptyState
 					title="Видів тварин не знайдено"

@@ -1,5 +1,5 @@
 // External libraries
-import { CalendarClock, PawPrint, RefreshCw, Stethoscope, User } from 'lucide-react'
+import { CalendarClock, PawPrint, Stethoscope, User } from 'lucide-react'
 
 // Constants, config & utils
 import {
@@ -7,18 +7,14 @@ import {
 	APPOINTMENT_STATUS_LABELS,
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
-import { formatDate, formatPrice } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { formatDate, formatPrice, formatVetName } from '@utils/formatters.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function LatestAppointmentCard({
 	appointment,
@@ -59,22 +55,11 @@ function LatestAppointmentCard({
 			{isPending ? (
 				<Card className="h-36 animate-pulse bg-subtle/60" />
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(
-							error,
-							'Не вдалося завантажити актуальний запис.'
-						)}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={onRefetch}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити актуальний запис."
+					onRetry={onRefetch}
+				/>
 			) : !appointment ? (
 				<EmptyState
 					icon={CalendarClock}
@@ -119,7 +104,7 @@ function LatestAppointmentCard({
 										aria-hidden="true"
 										className="h-4 w-4 text-ink-faint"
 									/>
-									{getVetName(appointment.vet)}
+									{formatVetName(appointment.vet)}
 								</span>
 								<span className="inline-flex items-center gap-1.5">
 									<PawPrint

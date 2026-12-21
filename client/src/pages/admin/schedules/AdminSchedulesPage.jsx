@@ -12,73 +12,35 @@ import {
 	Layers,
 	Pencil,
 	Plus,
-	RefreshCw,
 	Stethoscope,
 	Trash2,
 } from 'lucide-react'
 
 // API & hooks
 import { useDeleteSchedule, useVetSchedules } from '@hooks/useSchedules.js'
-import { useVets } from '@hooks/useVets.js'
+import { useVet, useVets } from '@hooks/useVets.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import { cn } from '@utils/cn.js'
-import { formatDate } from '@utils/formatters.js'
+import {
+	addDays,
+	getMondayOfWeek,
+	getMonthBounds,
+	getTodayDateString,
+} from '@utils/date.js'
+import { formatDate, formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import BulkScheduleModal from '@pages/admin/schedules/sections/BulkScheduleModal.jsx'
 import ScheduleFormModal from '@pages/admin/schedules/sections/ScheduleFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import SearchableSelect from '@ui/SearchableSelect.jsx'
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
-
-const addDays = (dateStr, offset) => {
-	const [y, m, d] = dateStr.split('-').map(Number)
-	const date = new Date(Date.UTC(y, m - 1, d + offset))
-	return date.toISOString().slice(0, 10)
-}
-
-const getMondayOfWeek = (dateStr) => {
-	const [y, m, d] = dateStr.split('-').map(Number)
-	const date = new Date(Date.UTC(y, m - 1, d))
-	const day = date.getUTCDay()
-	const diff = day === 0 ? -6 : 1 - day
-	date.setUTCDate(date.getUTCDate() + diff)
-	return date.toISOString().slice(0, 10)
-}
-
-const getMonthBounds = (dateStr) => {
-	const [y, m] = dateStr.split('-').map(Number)
-	const first = new Date(Date.UTC(y, m - 1, 1))
-	const last = new Date(Date.UTC(y, m, 0))
-	return {
-		from: first.toISOString().slice(0, 10),
-		to: last.toISOString().slice(0, 10),
-		daysCount: last.getUTCDate(),
-	}
-}
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 const VIEW_MODES = [
 	{ id: 'day', label: 'День' },
@@ -92,25 +54,39 @@ function AdminSchedulesPage() {
 
 	const [viewMode, setViewMode] = useState('week')
 	const [anchorDate, setAnchorDate] = useState(todayStr)
+	const [vetLookupQuery, setVetLookupQuery] = useState('')
 	const [editingSchedule, setEditingSchedule] = useState(null)
 	const [createDate, setCreateDate] = useState('')
 	const [isSingleOpen, setIsSingleOpen] = useState(false)
 	const [isBulkOpen, setIsBulkOpen] = useState(false)
 	const [deletingSchedule, setDeletingSchedule] = useState(null)
 
-	const { data: vetsResponse, isPending: isVetsPending } = useVets({
+	const {
+		data: vetsResponse,
+		isPending: isVetsPending,
+		isFetching: isVetsFetching,
+	} = useVets({
 		page: 1,
-		limit: 100,
+		limit: 50,
+		search: vetLookupQuery || undefined,
 	})
 	const vets = useMemo(() => vetsResponse?.data?.vets ?? [], [vetsResponse])
 	const urlVetId = searchParams.get('vetId') || ''
 	const selectedVetId = urlVetId || vets[0]?.userId || vets[0]?.id || ''
 
+	const { data: selectedVetResponse } = useVet(selectedVetId, {
+		enabled: Boolean(selectedVetId),
+	})
+
 	const vetOptions = vets.map((vet) => ({
 		value: vet.userId || vet.id,
-		label: getVetName(vet),
+		label: formatVetName(vet),
 		subtitle: vet.specialization,
 	}))
+
+	const selectedVetFallback = selectedVetResponse?.data?.vet
+		? formatVetName(selectedVetResponse.data.vet)
+		: ''
 
 	const { rangeFrom, rangeTo, datesList } = useMemo(() => {
 		if (viewMode === 'day') {
@@ -224,7 +200,10 @@ function AdminSchedulesPage() {
 							ariaLabel="Оберіть ветеринара"
 							icon={Stethoscope}
 							isLoading={isVetsPending}
-							disabled={isVetsPending || vetOptions.length === 0}
+							isFetching={isVetsFetching}
+							onSearchChange={setVetLookupQuery}
+							selectedLabelFallback={selectedVetFallback}
+							disabled={isVetsPending && vetOptions.length === 0}
 							placeholder={
 								isVetsPending ? 'Завантаження лікарів...' : 'Оберіть лікаря'
 							}
@@ -304,19 +283,11 @@ function AdminSchedulesPage() {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити розклад.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити розклад."
+					onRetry={refetch}
+				/>
 			) : (
 				<div
 					className={cn(

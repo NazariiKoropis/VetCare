@@ -7,34 +7,14 @@ import { useAvailableSlots } from '@hooks/useAppointments.js'
 import { useVetSchedules } from '@hooks/useSchedules.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import { cn } from '@utils/cn.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { addDays, getTodayDateString } from '@utils/date.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Button from '@ui/Button.jsx'
-import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
-
-const addDays = (dateStr, offset) => {
-	const [y, m, d] = dateStr.split('-').map(Number)
-	const date = new Date(Date.UTC(y, m - 1, d + offset))
-	return date.toISOString().slice(0, 10)
-}
 
 const formatShortDay = (dateStr) => {
 	const [y, m, d] = dateStr.split('-').map(Number)
@@ -205,19 +185,11 @@ function DateSlotStep({
 						))}
 					</div>
 				) : isError ? (
-					<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-						<p className="text-sm text-ink-muted">
-							{getErrorMessage(error, 'Не вдалося завантажити вільні слоти.')}
-						</p>
-						<Button
-							variant="outline"
-							size="sm"
-							leftIcon={<RefreshCw className="h-4 w-4" />}
-							onClick={() => refetch()}
-						>
-							Повторити
-						</Button>
-					</Card>
+					<QueryErrorState
+						error={error}
+						fallback="Не вдалося завантажити вільні слоти."
+						onRetry={refetch}
+					/>
 				) : slots.length === 0 ? (
 					<EmptyState
 						icon={Clock}

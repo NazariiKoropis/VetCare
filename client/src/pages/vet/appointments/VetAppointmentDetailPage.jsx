@@ -13,7 +13,6 @@ import {
 	MessageSquareText,
 	PawPrint,
 	Phone,
-	RefreshCw,
 	User,
 	XCircle,
 } from 'lucide-react'
@@ -34,21 +33,22 @@ import {
 import { getPetSpeciesTheme } from '@constants/pets.js'
 import { ROUTES } from '@constants/routes.js'
 import { getHexBadgeStyle } from '@utils/color-badge.js'
-import { formatDate, formatDuration, formatPrice } from '@utils/formatters.js'
+import {
+	formatDate,
+	formatDuration,
+	formatFullName,
+	formatPrice,
+} from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import MedicalRecordForm from '@components/medical-records/MedicalRecordForm.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getOwnerName = (owner) =>
-	[owner?.firstName, owner?.lastName].filter(Boolean).join(' ').trim() ||
-	owner?.email ||
-	'Клієнт'
 
 function VetAppointmentDetailPage() {
 	const { id } = useParams()
@@ -118,19 +118,12 @@ function VetAppointmentDetailPage() {
 
 	if (isError) {
 		return (
-			<Card className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 sm:flex-row">
-				<p className="text-sm text-ink-muted">
-					{getErrorMessage(error, 'Не вдалося завантажити деталі прийому.')}
-				</p>
-				<Button
-					variant="outline"
-					size="sm"
-					leftIcon={<RefreshCw className="h-4 w-4" />}
-					onClick={() => refetch()}
-				>
-					Повторити
-				</Button>
-			</Card>
+			<QueryErrorState
+				error={error}
+				fallback="Не вдалося завантажити деталі прийому."
+				onRetry={refetch}
+				className="mx-auto max-w-3xl"
+			/>
 		)
 	}
 
@@ -417,7 +410,7 @@ function VetAppointmentDetailPage() {
 										aria-hidden="true"
 										className="h-3.5 w-3.5 text-ink-faint"
 									/>
-									{getOwnerName(owner)}
+									{formatFullName(owner, 'Клієнт')}
 								</p>
 								{owner.phone ? (
 									<a

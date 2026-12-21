@@ -25,6 +25,7 @@ import {
 } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ColorPickerField from '@ui/ColorPickerField.jsx'
@@ -156,6 +157,9 @@ function TagsTab() {
 		data: tagsResponse,
 		isPending,
 		isFetching,
+		isError,
+		error,
+		refetch,
 	} = useTags({
 		page,
 		limit,
@@ -243,6 +247,12 @@ function TagsTab() {
 
 			{isPending ? (
 				<Card className="h-40 animate-pulse bg-subtle/60" />
+			) : isError ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список тегів."
+					onRetry={refetch}
+				/>
 			) : tags.length === 0 ? (
 				<EmptyState
 					title="Тегів не знайдено"

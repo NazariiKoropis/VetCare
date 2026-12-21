@@ -7,7 +7,6 @@ import {
 	ChevronRight,
 	Clock,
 	Coffee,
-	RefreshCw,
 } from 'lucide-react'
 
 // API & hooks
@@ -18,45 +17,17 @@ import { useVetSchedules } from '@hooks/useSchedules.js'
 import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import { APPOINTMENT_STATUS } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
+import { addDays, getMondayOfWeek, getTodayDateString } from '@utils/date.js'
 import { formatDate } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
-
-const addDays = (dateStr, offset) => {
-	const [y, m, d] = dateStr.split('-').map(Number)
-	const date = new Date(Date.UTC(y, m - 1, d + offset))
-	return date.toISOString().slice(0, 10)
-}
-
-const getMondayOfWeek = (dateStr) => {
-	const [y, m, d] = dateStr.split('-').map(Number)
-	const date = new Date(Date.UTC(y, m - 1, d))
-	const day = date.getUTCDay()
-	const diff = day === 0 ? -6 : 1 - day
-	date.setUTCDate(date.getUTCDate() + diff)
-	return date.toISOString().slice(0, 10)
-}
 
 const formatWeekdayLabel = (dateStr) => {
 	const [y, m, d] = dateStr.split('-').map(Number)
@@ -200,19 +171,11 @@ function VetSchedulePage() {
 					))}
 				</div>
 			) : isSchedulesError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(schedulesError, 'Не вдалося завантажити розклад змін.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetchSchedules()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={schedulesError}
+					fallback="Не вдалося завантажити розклад змін."
+					onRetry={refetchSchedules}
+				/>
 			) : (
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 					{weekDates.map((dateStr) => {

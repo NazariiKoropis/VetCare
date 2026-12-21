@@ -8,7 +8,6 @@ import {
 	FileHeart,
 	Hash,
 	Pencil,
-	RefreshCw,
 	Scale,
 	User,
 	UserX,
@@ -29,20 +28,16 @@ import {
 } from '@constants/pets.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { formatDate, formatPrice } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
+import { formatDate, formatPrice, formatVetName } from '@utils/formatters.js'
 import { getMediaUrl } from '@utils/media-url.js'
 
 // Components
 import PetFormModal from '@components/pets/PetFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function PetDetailPage() {
 	const { id } = useParams()
@@ -104,19 +99,12 @@ function PetDetailPage() {
 
 	if (isError) {
 		return (
-			<Card className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 sm:flex-row">
-				<p className="text-sm text-ink-muted">
-					{getErrorMessage(error, 'Не вдалося завантажити профіль тварини.')}
-				</p>
-				<Button
-					variant="outline"
-					size="sm"
-					leftIcon={<RefreshCw className="h-4 w-4" />}
-					onClick={() => refetch()}
-				>
-					Повторити
-				</Button>
-			</Card>
+			<QueryErrorState
+				error={error}
+				fallback="Не вдалося завантажити профіль тварини."
+				onRetry={refetch}
+				className="mx-auto max-w-3xl"
+			/>
 		)
 	}
 
@@ -357,7 +345,7 @@ function PetDetailPage() {
 												aria-hidden="true"
 												className="h-3.5 w-3.5 text-ink-faint"
 											/>
-											{getVetName(appt.vet)}
+											{formatVetName(appt.vet)}
 										</span>
 										{appt.service?.price !== undefined ? (
 											<span className="font-semibold text-ink">
@@ -425,7 +413,7 @@ function PetDetailPage() {
 
 									<div className="flex items-center justify-between gap-2 pt-1">
 										<span className="text-xs text-ink-muted">
-											{getVetName(record.vet)}
+											{formatVetName(record.vet)}
 										</span>
 										<Button
 											type="link"

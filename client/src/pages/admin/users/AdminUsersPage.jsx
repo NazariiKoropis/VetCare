@@ -5,7 +5,6 @@ import {
 	Mail,
 	Phone,
 	Plus,
-	RefreshCw,
 	Search,
 	ShieldCheck,
 	Trash2,
@@ -22,12 +21,13 @@ import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
 import { ROLES, ROLE_LABELS } from '@constants/roles.js'
-import { formatDate } from '@utils/formatters.js'
+import { formatDate, formatFullName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import ChangeRoleModal from '@pages/admin/users/sections/ChangeRoleModal.jsx'
 import UserFormModal from '@pages/admin/users/sections/UserFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -179,19 +179,11 @@ function AdminUsersPage() {
 			{isPending ? (
 				<Card className="h-48 animate-pulse bg-subtle/60" />
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити користувачів.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити користувачів."
+					onRetry={refetch}
+				/>
 			) : users.length === 0 ? (
 				<EmptyState
 					icon={Users}
@@ -201,9 +193,7 @@ function AdminUsersPage() {
 			) : (
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{users.map((user) => {
-						const fullName =
-							[user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
-							user.email
+						const fullName = formatFullName(user)
 						const isSelf = currentUserId === user.id
 
 						return (
@@ -327,12 +317,7 @@ function AdminUsersPage() {
 				onConfirm={handleConfirmDelete}
 				title="Видалити користувача?"
 				description={`Ви впевнені, що хочете видалити акаунт «${
-					deletingUser
-						? [deletingUser.firstName, deletingUser.lastName]
-								.filter(Boolean)
-								.join(' ')
-								.trim() || deletingUser.email
-						: ''
+					deletingUser ? formatFullName(deletingUser) : ''
 				}»?`}
 				confirmText="Видалити"
 				danger

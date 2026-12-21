@@ -16,9 +16,9 @@ import { useVet } from '@hooks/useVets.js'
 import { useBookingStore } from '@store/booking.store.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
+import { getTodayDateString } from '@utils/date.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
@@ -37,19 +37,6 @@ const STEPS = [
 	{ id: 4, label: 'Улюбленець' },
 	{ id: 5, label: 'Підтвердження' },
 ]
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
 
 function BookingPage() {
 	const navigate = useNavigate()

@@ -1,7 +1,7 @@
 // External libraries
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
@@ -36,14 +36,14 @@ const WEEKDAYS = [
 function BulkScheduleModal({ isOpen, onClose, vetId, defaultFrom, defaultTo }) {
 	const [serverError, setServerError] = useState('')
 	const [resultReport, setResultReport] = useState(null)
-	const [daysOfWeek, setDaysOfWeek] = useState([1, 2, 3, 4, 5])
-	const [skipExisting, setSkipExisting] = useState(true)
 
 	const bulkMutation = useCreateBulkSchedules()
 
 	const {
 		register,
 		handleSubmit,
+		control,
+		setValue,
 		setError,
 		formState: { errors },
 	} = useForm({
@@ -61,43 +61,40 @@ function BulkScheduleModal({ isOpen, onClose, vetId, defaultFrom, defaultTo }) {
 		},
 	})
 
+	const watchedDays = useWatch({ control, name: 'daysOfWeek' })
+	const daysOfWeek = Array.isArray(watchedDays) ? watchedDays : []
+	const skipExisting = Boolean(useWatch({ control, name: 'skipExisting' }))
+
 	const toggleDay = (dayVal) => {
-		setDaysOfWeek((prev) =>
-			prev.includes(dayVal)
-				? prev.filter((item) => item !== dayVal)
-				: [...prev, dayVal]
-		)
+		const nextDays = daysOfWeek.includes(dayVal)
+			? daysOfWeek.filter((item) => item !== dayVal)
+			: [...daysOfWeek, dayVal]
+
+		setValue('daysOfWeek', nextDays, { shouldValidate: true })
 	}
 
 	const onSubmit = async (values) => {
 		setServerError('')
 		setResultReport(null)
 
-		if (daysOfWeek.length === 0) {
-			setServerError('Оберіть хоча б один день тижня.')
-			return
-		}
-
 		try {
 			const response = await bulkMutation.mutateAsync({
 				vetId,
 				from: values.from,
 				to: values.to,
-				daysOfWeek,
+				daysOfWeek: values.daysOfWeek,
 				startTime: values.startTime,
 				endTime: values.endTime,
 				breakStart: values.breakStart || null,
 				breakEnd: values.breakEnd || null,
-				skipExisting,
+				skipExisting: Boolean(values.skipExisting),
 			})
 			const data = response?.data || {}
 			setResultReport({
 				createdCount: data.createdCount ?? 0,
 				skippedDates: Array.isArray(data.skippedDates) ? data.skippedDates : [],
 			})
-			toast.success(
-				`Створено змін: ${data.createdCount ?? 0}`
-			)
+			toast.success(`Створено змін: ${data.createdCount ?? 0}`)
 		} catch (err) {
 			applyServerFieldErrors(err, setError)
 			setServerError(
@@ -205,6 +202,14 @@ function BulkScheduleModal({ isOpen, onClose, vetId, defaultFrom, defaultTo }) {
 							)
 						})}
 					</div>
+					{errors.daysOfWeek?.message ? (
+						<p
+							role="alert"
+							className="text-xs font-medium text-danger"
+						>
+							{errors.daysOfWeek.message}
+						</p>
+					) : null}
 				</div>
 
 				<div className="grid grid-cols-2 gap-3">
@@ -243,7 +248,11 @@ function BulkScheduleModal({ isOpen, onClose, vetId, defaultFrom, defaultTo }) {
 					<input
 						type="checkbox"
 						checked={skipExisting}
-						onChange={(e) => setSkipExisting(e.target.checked)}
+						onChange={(e) =>
+							setValue('skipExisting', e.target.checked, {
+								shouldValidate: true,
+							})
+						}
 						className="h-4 w-4 accent-primary"
 					/>
 					<span>Пропускати дні, де вже є зміна</span>

@@ -9,7 +9,6 @@ import {
 	FileHeart,
 	Loader2,
 	MessageSquarePlus,
-	RefreshCw,
 	User,
 	XCircle,
 } from 'lucide-react'
@@ -28,12 +27,13 @@ import {
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
-import { formatDate, formatPrice } from '@utils/formatters.js'
+import { formatDate, formatPrice, formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import ReviewFormModal from '@components/reviews/ReviewFormModal.jsx'
 import AppointmentDetailsModal from '@pages/client/appointments/sections/AppointmentDetailsModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -55,10 +55,6 @@ const STATUS_TABS = [
 ]
 
 const VALID_STATUSES = new Set(Object.values(APPOINTMENT_STATUS))
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 const getVetId = (vet) => vet?.userId || vet?.id || ''
 
@@ -163,7 +159,7 @@ function MyAppointmentsPage() {
 	const handleOpenReview = (appointment, existingReview) => {
 		setReviewContext({
 			vetId: getVetId(appointment.vet),
-			vetName: getVetName(appointment.vet),
+			vetName: formatVetName(appointment.vet),
 			review: existingReview || null,
 			defaultServiceIds: appointment.service?.id
 				? [appointment.service.id]
@@ -251,19 +247,11 @@ function MyAppointmentsPage() {
 			{isPending ? (
 				<AppointmentsListSkeleton />
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити ваші записи.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити ваші записи."
+					onRetry={refetch}
+				/>
 			) : appointments.length === 0 ? (
 				<EmptyState
 					icon={CalendarClock}
@@ -354,7 +342,7 @@ function MyAppointmentsPage() {
 												aria-hidden="true"
 												className="h-3.5 w-3.5 text-ink-faint"
 											/>
-											{getVetName(appt.vet)}
+											{formatVetName(appt.vet)}
 										</span>
 										{appt.service?.price !== undefined ? (
 											<span className="font-semibold text-ink">

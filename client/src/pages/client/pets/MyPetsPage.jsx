@@ -6,7 +6,6 @@ import {
 	Loader2,
 	PawPrint,
 	Plus,
-	RefreshCw,
 	RotateCcw,
 	Search,
 	X,
@@ -28,6 +27,7 @@ import { getErrorMessage } from '@utils/get-error-message.js'
 // Components
 import PetCard from '@components/pets/PetCard.jsx'
 import PetFormModal from '@components/pets/PetFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
@@ -329,19 +329,11 @@ function MyPetsPage() {
 			{isPending ? (
 				<PetsGridSkeleton />
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити список тварин.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Спробувати ще раз
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список тварин."
+					onRetry={refetch}
+				/>
 			) : pets.length === 0 ? (
 				<EmptyState
 					icon={PawPrint}

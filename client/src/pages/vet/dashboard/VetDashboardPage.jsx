@@ -7,7 +7,6 @@ import {
 	CalendarClock,
 	CheckCircle2,
 	Clock,
-	RefreshCw,
 } from 'lucide-react'
 
 // API & hooks
@@ -21,36 +20,24 @@ import { useVetSchedules } from '@hooks/useSchedules.js'
 import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import {
 	APPOINTMENT_STATUS,
 	APPOINTMENT_STATUS_LABELS,
 	DESTRUCTIVE_APPOINTMENT_STATUSES,
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
+import { getTodayDateString } from '@utils/date.js'
 import { formatDate } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import VetAppointmentCard from '@components/vet/VetAppointmentCard.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
 
 function VetDashboardPage() {
 	const user = useAuthStore((state) => state.user)
@@ -279,19 +266,11 @@ function VetDashboardPage() {
 						))}
 					</div>
 				) : isError ? (
-					<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-						<p className="text-sm text-ink-muted">
-							{getErrorMessage(error, 'Не вдалося завантажити прийоми на сьогодні.')}
-						</p>
-						<Button
-							variant="outline"
-							size="sm"
-							leftIcon={<RefreshCw className="h-4 w-4" />}
-							onClick={() => refetch()}
-						>
-							Повторити
-						</Button>
-					</Card>
+					<QueryErrorState
+						error={error}
+						fallback="Не вдалося завантажити прийоми на сьогодні."
+						onRetry={refetch}
+					/>
 				) : todayAppointments.length === 0 ? (
 					<EmptyState
 						icon={CalendarCheck}

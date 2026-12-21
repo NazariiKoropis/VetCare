@@ -1,5 +1,5 @@
 // External libraries
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
@@ -9,7 +9,6 @@ import {
 	Clock,
 	Loader2,
 	PawPrint,
-	RefreshCw,
 	RotateCcw,
 	Search,
 	Stethoscope,
@@ -24,8 +23,8 @@ import {
 	useUpdateAppointmentStatus,
 } from '@hooks/useAppointments.js'
 import { useDebounce } from '@hooks/useDebounce.js'
-import { usePets } from '@hooks/usePets.js'
-import { useVets } from '@hooks/useVets.js'
+import { usePet, usePets } from '@hooks/usePets.js'
+import { useVet, useVets } from '@hooks/useVets.js'
 
 // Constants, config & utils
 import {
@@ -36,11 +35,18 @@ import {
 } from '@constants/appointments.js'
 import { cn } from '@utils/cn.js'
 import { getHexBadgeStyle } from '@utils/color-badge.js'
-import { formatDate, formatDuration, formatPrice } from '@utils/formatters.js'
+import {
+	formatDate,
+	formatDuration,
+	formatFullName,
+	formatPrice,
+	formatVetName,
+} from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import ManualBookingModal from '@pages/admin/appointments/sections/ManualBookingModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -64,14 +70,10 @@ const STATUS_TABS = [
 	{ value: APPOINTMENT_STATUS.CANCELLED, label: 'Скасовані' },
 ]
 
-const getPersonName = (user) =>
-	[user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
-	user?.email ||
-	'—'
-
 function AdminAppointmentsPage() {
 	const [searchParams, setSearchParams] = useSearchParams()
 
+	const urlSearch = searchParams.get('search') || ''
 	const dateFilter = searchParams.get('date') || ''
 	const vetFilter = searchParams.get('vetId') || ''
 	const petFilter = searchParams.get('petId') || ''
@@ -81,26 +83,68 @@ function AdminAppointmentsPage() {
 	const rawLimit = Number(searchParams.get('limit'))
 	const limit = VALID_PAGE_LIMITS.has(rawLimit) ? rawLimit : DEFAULT_PAGE_LIMIT
 
-	const [searchInput, setSearchInput] = useState('')
-	const debouncedSearch = useDebounce(searchInput, 250)
+	const [searchInput, setSearchInput] = useState(urlSearch)
+	const debouncedSearch = useDebounce(searchInput, 280)
+
+	const [vetLookupQuery, setVetLookupQuery] = useState('')
+	const [petLookupQuery, setPetLookupQuery] = useState('')
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false)
 	const [pendingTransition, setPendingTransition] = useState(null)
 	const [updatingId, setUpdatingId] = useState('')
 
-	const { data: vetsResponse } = useVets({ page: 1, limit: 100 })
-	const { data: petsResponse } = usePets({ page: 1, limit: 100 })
+	useEffect(() => {
+		const trimmed = debouncedSearch.trim()
+		if (trimmed === urlSearch) return
+
+		setSearchParams(
+			(prev) => {
+				const next = new URLSearchParams(prev)
+				if (trimmed) {
+					next.set('search', trimmed)
+				} else {
+					next.delete('search')
+				}
+				next.set('page', '1')
+				return next
+			},
+			{ replace: true }
+		)
+	}, [debouncedSearch, setSearchParams, urlSearch])
+
+	const { data: vetsResponse, isFetching: isVetsFetching } = useVets({
+		page: 1,
+		limit: 50,
+		search: vetLookupQuery || undefined,
+	})
+	const { data: selectedVetResponse } = useVet(vetFilter, {
+		enabled: Boolean(vetFilter),
+	})
+
+	const { data: petsResponse, isFetching: isPetsFetching } = usePets({
+		page: 1,
+		limit: 50,
+		search: petLookupQuery || undefined,
+	})
+	const { data: selectedPetResponse } = usePet(petFilter, {
+		enabled: Boolean(petFilter),
+	})
 
 	const vetOptions = (vetsResponse?.data?.vets ?? []).map((vet) => ({
 		value: vet.userId || vet.id,
-		label: getPersonName(vet.user),
+		label: formatVetName(vet),
 		subtitle: vet.specialization,
 	}))
 	const petOptions = (petsResponse?.data?.pets ?? []).map((pet) => ({
 		value: pet.id,
 		label: pet.name,
-		subtitle: `${pet.species?.name || 'Тварина'} · ${getPersonName(pet.owner)}`,
+		subtitle: `${pet.species?.name || 'Тварина'} · ${formatFullName(pet.owner)}`,
 	}))
+
+	const selectedVetFallback = selectedVetResponse?.data?.vet
+		? formatVetName(selectedVetResponse.data.vet)
+		: ''
+	const selectedPetFallback = selectedPetResponse?.data?.pet?.name || ''
 
 	const {
 		data: appointmentsResponse,
@@ -113,6 +157,7 @@ function AdminAppointmentsPage() {
 	} = useAppointments({
 		page,
 		limit,
+		search: urlSearch || undefined,
 		date: dateFilter || undefined,
 		vetId: vetFilter || undefined,
 		petId: petFilter || undefined,
@@ -123,10 +168,7 @@ function AdminAppointmentsPage() {
 
 	const updateStatusMutation = useUpdateAppointmentStatus()
 
-	const rawAppointments = useMemo(
-		() => appointmentsResponse?.data?.appointments ?? [],
-		[appointmentsResponse]
-	)
+	const appointments = appointmentsResponse?.data?.appointments ?? []
 	const pagination = appointmentsResponse?.data?.pagination ?? {
 		page: 1,
 		limit,
@@ -134,27 +176,7 @@ function AdminAppointmentsPage() {
 		totalPages: 1,
 	}
 
-	const normalizedSearch = debouncedSearch.trim().toLowerCase()
-	const appointments = useMemo(() => {
-		if (!normalizedSearch) return rawAppointments
-		return rawAppointments.filter((appt) => {
-			const haystack = [
-				appt.pet?.name,
-				appt.pet?.owner?.firstName,
-				appt.pet?.owner?.lastName,
-				appt.pet?.owner?.email,
-				appt.vet?.user?.firstName,
-				appt.vet?.user?.lastName,
-				appt.service?.title,
-			]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase()
-			return haystack.includes(normalizedSearch)
-		})
-	}, [rawAppointments, normalizedSearch])
-
-	const updateParams = (updates) => {
+	const updateParams = (updates, options) => {
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
 			for (const [key, value] of Object.entries(updates)) {
@@ -165,11 +187,11 @@ function AdminAppointmentsPage() {
 				}
 			}
 			return next
-		})
+		}, options)
 	}
 
 	const hasActiveFilters = Boolean(
-		dateFilter || vetFilter || petFilter || statusFilter || searchInput
+		dateFilter || vetFilter || petFilter || statusFilter || urlSearch || searchInput
 	)
 
 	const handleResetFilters = () => {
@@ -241,7 +263,7 @@ function AdminAppointmentsPage() {
 						<Input
 							value={searchInput}
 							onChange={(event) => setSearchInput(event.target.value)}
-							placeholder="Пошук по сторінці..."
+							placeholder="Пошук за твариною, клієнтом, лікарем..."
 							aria-label="Пошук записів"
 							className="pl-10 pr-9"
 						/>
@@ -269,6 +291,9 @@ function AdminAppointmentsPage() {
 					<SearchableSelect
 						ariaLabel="Фільтр за лікарем"
 						icon={Stethoscope}
+						isFetching={isVetsFetching}
+						onSearchChange={setVetLookupQuery}
+						selectedLabelFallback={selectedVetFallback}
 						emptyOptionLabel="Усі лікарі"
 						placeholder="Усі лікарі"
 						allowClear
@@ -281,6 +306,9 @@ function AdminAppointmentsPage() {
 					<SearchableSelect
 						ariaLabel="Фільтр за твариною"
 						icon={PawPrint}
+						isFetching={isPetsFetching}
+						onSearchChange={setPetLookupQuery}
+						selectedLabelFallback={selectedPetFallback}
 						emptyOptionLabel="Усі тварини"
 						placeholder="Усі тварини"
 						allowClear
@@ -364,19 +392,11 @@ function AdminAppointmentsPage() {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити записи.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити записи."
+					onRetry={refetch}
+				/>
 			) : appointments.length === 0 ? (
 				<EmptyState
 					icon={CalendarCheck}
@@ -456,14 +476,14 @@ function AdminAppointmentsPage() {
 												aria-hidden="true"
 												className="h-3.5 w-3.5 text-ink-faint"
 											/>
-											Лікар: <strong className="text-ink">{getPersonName(appt.vet?.user)}</strong>
+											Лікар: <strong className="text-ink">{formatVetName(appt.vet)}</strong>
 										</span>
 										<span>
 											Тварина:{' '}
 											<strong className="text-ink">
 												{appt.pet?.name || '—'}
 											</strong>{' '}
-											({getPersonName(appt.pet?.owner)})
+											({formatFullName(appt.pet?.owner)})
 										</span>
 									</div>
 								</div>

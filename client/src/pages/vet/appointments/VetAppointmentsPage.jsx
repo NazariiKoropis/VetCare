@@ -1,12 +1,11 @@
 // External libraries
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
 	CalendarCheck,
 	CalendarClock,
 	Loader2,
-	RefreshCw,
 	RotateCcw,
 	Search,
 	X,
@@ -20,7 +19,6 @@ import {
 import { useDebounce } from '@hooks/useDebounce.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import {
 	APPOINTMENT_STATUS,
 	APPOINTMENT_STATUS_LABELS,
@@ -28,10 +26,12 @@ import {
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
+import { getTodayDateString } from '@utils/date.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
 import VetAppointmentCard from '@components/vet/VetAppointmentCard.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
 import ConfirmModal from '@ui/ConfirmModal.jsx'
@@ -53,23 +53,11 @@ const STATUS_TABS = [
 	{ value: APPOINTMENT_STATUS.CANCELLED, label: 'Скасовані' },
 ]
 
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
-
 function VetAppointmentsPage() {
 	const [searchParams, setSearchParams] = useSearchParams()
 	const todayStr = useMemo(() => getTodayDateString(), [])
 
+	const urlSearch = searchParams.get('search') || ''
 	const dateFilter = searchParams.get('date') || ''
 	const rawStatus = searchParams.get('status') || ''
 	const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : ''
@@ -77,11 +65,30 @@ function VetAppointmentsPage() {
 	const rawLimit = Number(searchParams.get('limit'))
 	const limit = VALID_PAGE_LIMITS.has(rawLimit) ? rawLimit : DEFAULT_PAGE_LIMIT
 
-	const [searchInput, setSearchInput] = useState('')
-	const debouncedSearch = useDebounce(searchInput, 250)
+	const [searchInput, setSearchInput] = useState(urlSearch)
+	const debouncedSearch = useDebounce(searchInput, 280)
 
 	const [pendingTransition, setPendingTransition] = useState(null)
 	const [updatingId, setUpdatingId] = useState('')
+
+	useEffect(() => {
+		const trimmed = debouncedSearch.trim()
+		if (trimmed === urlSearch) return
+
+		setSearchParams(
+			(prev) => {
+				const next = new URLSearchParams(prev)
+				if (trimmed) {
+					next.set('search', trimmed)
+				} else {
+					next.delete('search')
+				}
+				next.set('page', '1')
+				return next
+			},
+			{ replace: true }
+		)
+	}, [debouncedSearch, setSearchParams, urlSearch])
 
 	const {
 		data: appointmentsResponse,
@@ -94,6 +101,7 @@ function VetAppointmentsPage() {
 	} = useAppointments({
 		page,
 		limit,
+		search: urlSearch || undefined,
 		date: dateFilter || undefined,
 		status: statusFilter || undefined,
 		sortBy: 'date',
@@ -102,10 +110,7 @@ function VetAppointmentsPage() {
 
 	const updateStatusMutation = useUpdateAppointmentStatus()
 
-	const rawAppointments = useMemo(
-		() => appointmentsResponse?.data?.appointments ?? [],
-		[appointmentsResponse]
-	)
+	const appointments = appointmentsResponse?.data?.appointments ?? []
 	const pagination = appointmentsResponse?.data?.pagination ?? {
 		page: 1,
 		limit,
@@ -113,28 +118,7 @@ function VetAppointmentsPage() {
 		totalPages: 1,
 	}
 
-	const normalizedSearch = debouncedSearch.trim().toLowerCase()
-	const filteredAppointments = useMemo(() => {
-		if (!normalizedSearch) return rawAppointments
-		return rawAppointments.filter((appt) => {
-			const petName = String(appt.pet?.name || '').toLowerCase()
-			const speciesName = String(appt.pet?.species?.name || '').toLowerCase()
-			const owner = appt.pet?.owner
-			const ownerName = [owner?.firstName, owner?.lastName, owner?.email]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase()
-			const serviceTitle = String(appt.service?.title || '').toLowerCase()
-			return (
-				petName.includes(normalizedSearch) ||
-				speciesName.includes(normalizedSearch) ||
-				ownerName.includes(normalizedSearch) ||
-				serviceTitle.includes(normalizedSearch)
-			)
-		})
-	}, [rawAppointments, normalizedSearch])
-
-	const updateParams = (updates) => {
+	const updateParams = (updates, options) => {
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
 			for (const [key, value] of Object.entries(updates)) {
@@ -145,10 +129,12 @@ function VetAppointmentsPage() {
 				}
 			}
 			return next
-		})
+		}, options)
 	}
 
-	const hasActiveFilters = Boolean(dateFilter || statusFilter || searchInput)
+	const hasActiveFilters = Boolean(
+		dateFilter || statusFilter || urlSearch || searchInput
+	)
 
 	const handleResetFilters = () => {
 		setSearchInput('')
@@ -307,11 +293,6 @@ function VetAppointmentsPage() {
 								{pagination.total}
 							</strong>
 						</span>
-						{normalizedSearch ? (
-							<span className="text-ink-faint">
-								· показано на поточній сторінці: {filteredAppointments.length}
-							</span>
-						) : null}
 						{isFetching && !isPending ? (
 							<Loader2
 								aria-label="Оновлення списку"
@@ -353,20 +334,12 @@ function VetAppointmentsPage() {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити список прийомів.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
-			) : filteredAppointments.length === 0 ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список прийомів."
+					onRetry={refetch}
+				/>
+			) : appointments.length === 0 ? (
 				<EmptyState
 					icon={CalendarCheck}
 					title={
@@ -374,11 +347,7 @@ function VetAppointmentsPage() {
 							? 'За обраними фільтрами прийомів не знайдено'
 							: 'Записів поки немає'
 					}
-					description={
-						normalizedSearch
-							? 'Пошук працює по записах на поточній сторінці. Спробуйте очистити пошук або змінити дату.'
-							: 'Спробуйте обрати іншу дату або скинути фільтри.'
-					}
+					description="Спробуйте змінити пошуковий запит, обрати іншу дату або скинути фільтри."
 					actionLabel={hasActiveFilters ? 'Скинути фільтри' : undefined}
 					onAction={hasActiveFilters ? handleResetFilters : undefined}
 				/>
@@ -389,7 +358,7 @@ function VetAppointmentsPage() {
 						isPlaceholderData && isFetching && 'opacity-70'
 					)}
 				>
-					{filteredAppointments.map((appointment) => (
+					{appointments.map((appointment) => (
 						<VetAppointmentCard
 							key={appointment.id}
 							appointment={appointment}

@@ -8,18 +8,13 @@ import {
 	CheckCircle2,
 	ClipboardList,
 	MessageSquareText,
-	RefreshCw,
 	Stethoscope,
 	Users,
 	XCircle,
 } from 'lucide-react'
 
 // API & hooks
-import { useAppointments } from '@hooks/useAppointments.js'
-import { usePetSpecies } from '@hooks/usePetSpecies.js'
-import { useServiceCategories } from '@hooks/useServiceCategories.js'
-import { useUsers } from '@hooks/useUsers.js'
-import { useVets } from '@hooks/useVets.js'
+import { useAdminStats } from '@hooks/useAdminStats.js'
 
 // Constants, config & utils
 import {
@@ -27,10 +22,9 @@ import {
 	APPOINTMENT_STATUS_LABELS,
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
-import Button from '@ui/Button.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Card from '@ui/Card.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 
@@ -76,7 +70,7 @@ const QUICK_LINKS = [
 const STATUS_BAR_COLORS = {
 	[APPOINTMENT_STATUS.PENDING]: 'var(--brand-accent)',
 	[APPOINTMENT_STATUS.CONFIRMED]: 'var(--brand-primary)',
-	[APPOINTMENT_STATUS.COMPLETED]: '#2F6F5E',
+	[APPOINTMENT_STATUS.COMPLETED]: 'var(--status-completed-text)',
 	[APPOINTMENT_STATUS.CANCELLED]: 'var(--brand-danger)',
 }
 
@@ -106,80 +100,45 @@ function DistributionBar({ label, count, total, color }) {
 
 function AdminDashboardPage() {
 	const {
-		data: appointmentsResponse,
-		isPending: isAppointmentsPending,
-		isError: isAppointmentsError,
-		error: appointmentsError,
-		refetch: refetchAppointments,
-	} = useAppointments({ page: 1, limit: 100, sortBy: 'date', sortOrder: 'desc' })
+		data: statsResponse,
+		isPending,
+		isError,
+		error,
+		refetch,
+	} = useAdminStats()
 
-	const { data: vetsResponse, isPending: isVetsPending } = useVets({
-		page: 1,
-		limit: 100,
-	})
+	const stats = statsResponse?.data?.stats
+	const appointmentsTotal = stats?.appointmentsTotal ?? 0
+	const vetsTotal = stats?.vetsTotal ?? 0
+	const usersTotal = stats?.usersTotal ?? 0
+	const statusStats = stats?.statusCounts ?? {
+		[APPOINTMENT_STATUS.PENDING]: 0,
+		[APPOINTMENT_STATUS.CONFIRMED]: 0,
+		[APPOINTMENT_STATUS.COMPLETED]: 0,
+		[APPOINTMENT_STATUS.CANCELLED]: 0,
+	}
 
-	const { data: usersResponse, isPending: isUsersPending } = useUsers({
-		page: 1,
-		limit: 1,
-	})
-
-	const { data: categoriesResponse } = useServiceCategories({
-		page: 1,
-		limit: 100,
-		sortBy: 'name',
-		sortOrder: 'asc',
-	})
-
-	const { data: speciesResponse } = usePetSpecies({
-		page: 1,
-		limit: 100,
-		sortBy: 'name',
-		sortOrder: 'asc',
-	})
-
-	const appointments = useMemo(
-		() => appointmentsResponse?.data?.appointments ?? [],
-		[appointmentsResponse]
-	)
-	const appointmentsTotal =
-		appointmentsResponse?.data?.pagination?.total ?? appointments.length
-	const vetsTotal = vetsResponse?.data?.pagination?.total ?? 0
-	const usersTotal = usersResponse?.data?.pagination?.total ?? 0
-
-	const statusStats = useMemo(() => {
-		const counts = {
-			[APPOINTMENT_STATUS.PENDING]: 0,
-			[APPOINTMENT_STATUS.CONFIRMED]: 0,
-			[APPOINTMENT_STATUS.COMPLETED]: 0,
-			[APPOINTMENT_STATUS.CANCELLED]: 0,
-		}
-		for (const appt of appointments) {
-			if (appt.status in counts) counts[appt.status] += 1
-		}
-		return counts
-	}, [appointments])
-
-	const sampleTotal = appointments.length
 	const completedPct =
-		sampleTotal > 0
-			? Math.round((statusStats[APPOINTMENT_STATUS.COMPLETED] / sampleTotal) * 100)
+		appointmentsTotal > 0
+			? Math.round(
+					((statusStats[APPOINTMENT_STATUS.COMPLETED] ?? 0) /
+						appointmentsTotal) *
+						100
+				)
 			: 0
 	const cancelledPct =
-		sampleTotal > 0
-			? Math.round((statusStats[APPOINTMENT_STATUS.CANCELLED] / sampleTotal) * 100)
+		appointmentsTotal > 0
+			? Math.round(
+					((statusStats[APPOINTMENT_STATUS.CANCELLED] ?? 0) /
+						appointmentsTotal) *
+						100
+				)
 			: 0
 
 	const categoryDistribution = useMemo(() => {
-		const list = categoriesResponse?.data?.serviceCategories ?? []
-		return list
-			.map((cat) => ({
-				id: cat.id,
-				name: cat.name,
-				color: cat.color || '#1E3F35',
-				count: cat._count?.services ?? 0,
-			}))
-			.sort((a, b) => b.count - a.count)
-	}, [categoriesResponse])
+		const list = stats?.servicesByCategory ?? []
+		return [...list].sort((a, b) => b.count - a.count)
+	}, [stats])
 
 	const totalServicesCount = useMemo(
 		() => categoryDistribution.reduce((sum, item) => sum + item.count, 0),
@@ -187,16 +146,11 @@ function AdminDashboardPage() {
 	)
 
 	const speciesDistribution = useMemo(() => {
-		const list = speciesResponse?.data?.petSpecies ?? []
+		const list = stats?.petsBySpecies ?? []
 		return list
-			.map((sp) => ({
-				id: sp.id,
-				name: sp.name,
-				count: sp._count?.pets ?? 0,
-			}))
 			.filter((item) => item.count > 0)
 			.sort((a, b) => b.count - a.count)
-	}, [speciesResponse])
+	}, [stats])
 
 	const totalPetsCount = useMemo(
 		() => speciesDistribution.reduce((sum, item) => sum + item.count, 0),
@@ -215,23 +169,12 @@ function AdminDashboardPage() {
 				</p>
 			</div>
 
-			{isAppointmentsError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(
-							appointmentsError,
-							'Не вдалося завантажити статистику записів.'
-						)}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetchAppointments()}
-					>
-						Повторити
-					</Button>
-				</Card>
+			{isError ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити статистику клініки."
+					onRetry={refetch}
+				/>
 			) : null}
 
 			{/* KPI cards */}
@@ -242,7 +185,7 @@ function AdminDashboardPage() {
 				>
 					<p className="text-xs font-medium text-ink-faint">Усього записів</p>
 					<p className="text-2xl font-bold text-ink tabular-nums">
-						{isAppointmentsPending ? '…' : appointmentsTotal}
+						{isPending ? '…' : appointmentsTotal}
 					</p>
 				</Card>
 
@@ -258,7 +201,7 @@ function AdminDashboardPage() {
 						Завершено
 					</p>
 					<p className="text-2xl font-bold text-primary tabular-nums">
-						{isAppointmentsPending ? '…' : `${completedPct}%`}
+						{isPending ? '…' : `${completedPct}%`}
 					</p>
 				</Card>
 
@@ -274,7 +217,7 @@ function AdminDashboardPage() {
 						Скасовано
 					</p>
 					<p className="text-2xl font-bold text-danger tabular-nums">
-						{isAppointmentsPending ? '…' : `${cancelledPct}%`}
+						{isPending ? '…' : `${cancelledPct}%`}
 					</p>
 				</Card>
 
@@ -284,7 +227,7 @@ function AdminDashboardPage() {
 				>
 					<p className="text-xs font-medium text-ink-faint">Ветеринарів</p>
 					<p className="text-2xl font-bold text-ink tabular-nums">
-						{isVetsPending ? '…' : vetsTotal}
+						{isPending ? '…' : vetsTotal}
 					</p>
 				</Card>
 
@@ -294,7 +237,7 @@ function AdminDashboardPage() {
 				>
 					<p className="text-xs font-medium text-ink-faint">Користувачів</p>
 					<p className="text-2xl font-bold text-ink tabular-nums">
-						{isUsersPending ? '…' : usersTotal}
+						{isPending ? '…' : usersTotal}
 					</p>
 				</Card>
 			</div>
@@ -307,12 +250,12 @@ function AdminDashboardPage() {
 				>
 					<div>
 						<h2 className="text-base font-bold text-ink">Статуси записів</h2>
-						<p className="text-xs text-ink-faint">
-							На основі останніх {sampleTotal} записів
+						<p className="text-xs text-ink-faint tabular-nums">
+							Усього в системі: {appointmentsTotal}
 						</p>
 					</div>
 
-					{sampleTotal === 0 && !isAppointmentsPending ? (
+					{appointmentsTotal === 0 && !isPending ? (
 						<EmptyState
 							title="Даних ще немає"
 							description="Записи зʼявляться після перших бронювань."
@@ -323,8 +266,8 @@ function AdminDashboardPage() {
 								<DistributionBar
 									key={status}
 									label={APPOINTMENT_STATUS_LABELS[status]}
-									count={statusStats[status]}
-									total={sampleTotal}
+									count={statusStats[status] ?? 0}
+									total={appointmentsTotal}
 									color={STATUS_BAR_COLORS[status]}
 								/>
 							))}

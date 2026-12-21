@@ -14,16 +14,17 @@ import {
 	APPOINTMENT_STATUS_LABELS,
 } from '@constants/appointments.js'
 import { ROUTES } from '@constants/routes.js'
-import { formatDate, formatDuration, formatPrice } from '@utils/formatters.js'
+import {
+	formatDate,
+	formatDuration,
+	formatPrice,
+	formatVetName,
+} from '@utils/formatters.js'
 
 // Components
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Modal from '@ui/Modal.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 function AppointmentDetailsModal({
 	isOpen,
@@ -138,7 +139,7 @@ function AppointmentDetailsModal({
 							Лікар
 						</p>
 						<p className="mt-1 text-sm font-bold text-ink">
-							{getVetName(appointment.vet)}
+							{formatVetName(appointment.vet)}
 						</p>
 						{appointment.vet?.specialization ? (
 							<p className="mt-0.5 truncate text-xs text-ink-muted">

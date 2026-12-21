@@ -3,7 +3,16 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { AlertCircle, Clock, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import {
+	AlertCircle,
+	Clock,
+	Loader2,
+	Pencil,
+	Plus,
+	Search,
+	Trash2,
+	X,
+} from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
@@ -28,6 +37,7 @@ import {
 } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -35,9 +45,13 @@ import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
+import PageSizeSelect from '@ui/PageSizeSelect.jsx'
 import Pagination from '@ui/Pagination.jsx'
 import Select from '@ui/Select.jsx'
 import Textarea from '@ui/Textarea.jsx'
+
+const DEFAULT_PAGE_LIMIT = 12
+const PAGE_LIMIT_OPTIONS = [6, 12, 24]
 
 function ServiceFormModal({ isOpen, onClose, service, categoryOptions }) {
 	const isEdit = Boolean(service?.id)
@@ -173,6 +187,7 @@ function ServicesTab() {
 	const [searchInput, setSearchInput] = useState('')
 	const [categoryId, setCategoryId] = useState('')
 	const [page, setPage] = useState(1)
+	const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT)
 	const [editingService, setEditingService] = useState(null)
 	const [isModalOpen, setIsModalOpen] = useState(false)
 	const [deletingService, setDeletingService] = useState(null)
@@ -186,9 +201,16 @@ function ServicesTab() {
 		sortOrder: 'asc',
 	})
 
-	const { data: servicesResponse, isPending } = useServices({
+	const {
+		data: servicesResponse,
+		isPending,
+		isFetching,
+		isError,
+		error,
+		refetch,
+	} = useServices({
 		page,
-		limit: 12,
+		limit,
 		search: debouncedSearch.trim() || undefined,
 		categoryId: categoryId || undefined,
 		sortBy: 'title',
@@ -203,6 +225,7 @@ function ServicesTab() {
 	const services = servicesResponse?.data?.services ?? []
 	const pagination = servicesResponse?.data?.pagination ?? {
 		page: 1,
+		total: 0,
 		totalPages: 1,
 	}
 
@@ -257,20 +280,42 @@ function ServicesTab() {
 					/>
 				</div>
 
-				<Button
-					size="sm"
-					leftIcon={<Plus className="h-4 w-4" />}
-					onClick={() => {
-						setEditingService(null)
-						setIsModalOpen(true)
-					}}
-				>
-					Додати послугу
-				</Button>
+				<div className="flex flex-wrap items-center gap-2.5">
+					<span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
+						Усього: <strong className="text-ink">{pagination.total}</strong>
+						{isFetching && !isPending ? (
+							<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+						) : null}
+					</span>
+					<PageSizeSelect
+						value={limit}
+						options={PAGE_LIMIT_OPTIONS}
+						onChange={(nextLimit) => {
+							setLimit(nextLimit)
+							setPage(1)
+						}}
+					/>
+					<Button
+						size="sm"
+						leftIcon={<Plus className="h-4 w-4" />}
+						onClick={() => {
+							setEditingService(null)
+							setIsModalOpen(true)
+						}}
+					>
+						Додати послугу
+					</Button>
+				</div>
 			</div>
 
 			{isPending ? (
 				<Card className="h-48 animate-pulse bg-subtle/60" />
+			) : isError ? (
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити послуги."
+					onRetry={refetch}
+				/>
 			) : services.length === 0 ? (
 				<EmptyState
 					title="Послуг не знайдено"

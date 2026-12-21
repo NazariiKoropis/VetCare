@@ -5,7 +5,6 @@ import {
 	CalendarClock,
 	Pencil,
 	Plus,
-	RefreshCw,
 	Search,
 	Star,
 	Stethoscope,
@@ -22,11 +21,13 @@ import { useAuthStore } from '@store/auth.store.js'
 
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
+import { formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 import { getMediaUrl } from '@utils/media-url.js'
 
 // Components
 import VetFormModal from '@pages/admin/vets/sections/VetFormModal.jsx'
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -34,10 +35,6 @@ import ConfirmModal from '@ui/ConfirmModal.jsx'
 import EmptyState from '@ui/EmptyState.jsx'
 import Input from '@ui/Input.jsx'
 import Pagination from '@ui/Pagination.jsx'
-
-const getVetName = (vet) =>
-	[vet?.user?.firstName, vet?.user?.lastName].filter(Boolean).join(' ').trim() ||
-	'Ветеринар'
 
 const getVetInitials = (vet) =>
 	`${vet?.user?.firstName?.[0] || ''}${vet?.user?.lastName?.[0] || ''}`.toUpperCase() ||
@@ -53,7 +50,7 @@ function VetAvatar({ vet }) {
 			{showPhoto ? (
 				<img
 					src={resolvedUrl}
-					alt={getVetName(vet)}
+					alt={formatVetName(vet)}
 					onError={() => setFailedUrl(resolvedUrl)}
 					className="h-full w-full object-cover"
 				/>
@@ -166,19 +163,11 @@ function AdminVetsPage() {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити список лікарів.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список лікарів."
+					onRetry={refetch}
+				/>
 			) : vets.length === 0 ? (
 				<EmptyState
 					icon={Stethoscope}
@@ -198,7 +187,7 @@ function AdminVetsPage() {
 									<VetAvatar vet={vet} />
 									<div className="min-w-0 flex-1 space-y-1">
 										<h2 className="truncate text-base font-bold text-ink">
-											{getVetName(vet)}
+											{formatVetName(vet)}
 										</h2>
 										<p className="truncate text-xs text-ink-muted">
 											{vet.specialization}
@@ -251,7 +240,7 @@ function AdminVetsPage() {
 													? 'Неможливо видалити власний акаунт'
 													: undefined
 											}
-											aria-label={`Видалити ${getVetName(vet)}`}
+											aria-label={`Видалити ${formatVetName(vet)}`}
 											onClick={() => setDeletingVet(vet)}
 											className="text-danger hover:bg-danger-soft hover:text-danger"
 										>
@@ -285,7 +274,7 @@ function AdminVetsPage() {
 				onClose={() => setDeletingVet(null)}
 				onConfirm={handleConfirmDelete}
 				title="Видалити ветеринара?"
-				description={`Ви впевнені, що хочете видалити профіль лікаря «${getVetName(deletingVet)}»?`}
+				description={`Ви впевнені, що хочете видалити профіль лікаря «${formatVetName(deletingVet)}»?`}
 				confirmText="Видалити"
 				danger
 				loading={deleteMutation.isPending}

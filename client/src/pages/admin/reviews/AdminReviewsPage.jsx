@@ -1,12 +1,11 @@
 // External libraries
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
 	Loader2,
 	Mail,
 	MessageSquareText,
-	RefreshCw,
 	RotateCcw,
 	Search,
 	Star,
@@ -19,16 +18,17 @@ import {
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
 import { useDeleteReview, useReviews } from '@hooks/useReviews.js'
-import { useVets } from '@hooks/useVets.js'
+import { useVet, useVets } from '@hooks/useVets.js'
 
 // Constants, config & utils
 import { ROUTES } from '@constants/routes.js'
 import { cn } from '@utils/cn.js'
 import { getHexBadgeStyle } from '@utils/color-badge.js'
-import { formatDate } from '@utils/formatters.js'
+import { formatDate, formatFullName, formatVetName } from '@utils/formatters.js'
 import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -63,14 +63,10 @@ const VALID_SORT_VALUES = new Set(SORT_OPTIONS.map((opt) => opt.value))
 
 const RATING_STARS = [1, 2, 3, 4, 5]
 
-const getPersonName = (user) =>
-	[user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
-	user?.email ||
-	'—'
-
 function AdminReviewsPage() {
 	const [searchParams, setSearchParams] = useSearchParams()
 
+	const urlSearch = searchParams.get('search') || ''
 	const vetFilter = searchParams.get('vetId') || ''
 	const ratingFilter = searchParams.get('rating') || ''
 	const rawSort = searchParams.get('sort') || 'createdAt:desc'
@@ -80,25 +76,57 @@ function AdminReviewsPage() {
 	const rawLimit = Number(searchParams.get('limit'))
 	const limit = VALID_PAGE_LIMITS.has(rawLimit) ? rawLimit : DEFAULT_PAGE_LIMIT
 
-	const [searchInput, setSearchInput] = useState('')
-	const debouncedSearch = useDebounce(searchInput, 250)
+	const [searchInput, setSearchInput] = useState(urlSearch)
+	const debouncedSearch = useDebounce(searchInput, 280)
+	const [vetLookupQuery, setVetLookupQuery] = useState('')
 
 	const [deletingReview, setDeletingReview] = useState(null)
 
-	const { data: vetsResponse, isPending: isVetsPending } = useVets({
+	useEffect(() => {
+		const trimmed = debouncedSearch.trim()
+		if (trimmed === urlSearch) return
+
+		setSearchParams(
+			(prev) => {
+				const next = new URLSearchParams(prev)
+				if (trimmed) {
+					next.set('search', trimmed)
+				} else {
+					next.delete('search')
+				}
+				next.set('page', '1')
+				return next
+			},
+			{ replace: true }
+		)
+	}, [debouncedSearch, setSearchParams, urlSearch])
+
+	const {
+		data: vetsResponse,
+		isPending: isVetsPending,
+		isFetching: isVetsFetching,
+	} = useVets({
 		page: 1,
-		limit: 100,
+		limit: 50,
+		search: vetLookupQuery || undefined,
+	})
+	const { data: selectedVetResponse } = useVet(vetFilter, {
+		enabled: Boolean(vetFilter),
 	})
 
 	const vetOptions = useMemo(
 		() =>
 			(vetsResponse?.data?.vets ?? []).map((vet) => ({
 				value: vet.userId || vet.id,
-				label: getPersonName(vet.user),
+				label: formatVetName(vet),
 				subtitle: vet.specialization,
 			})),
 		[vetsResponse]
 	)
+
+	const selectedVetFallback = selectedVetResponse?.data?.vet
+		? formatVetName(selectedVetResponse.data.vet)
+		: ''
 
 	const {
 		data: reviewsResponse,
@@ -111,7 +139,7 @@ function AdminReviewsPage() {
 	} = useReviews({
 		page,
 		limit,
-		search: debouncedSearch.trim() || undefined,
+		search: urlSearch || undefined,
 		vetId: vetFilter || undefined,
 		rating: ratingFilter ? Number(ratingFilter) : undefined,
 		sortBy,
@@ -128,7 +156,7 @@ function AdminReviewsPage() {
 		totalPages: 1,
 	}
 
-	const updateParams = (updates) => {
+	const updateParams = (updates, options) => {
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev)
 			for (const [key, value] of Object.entries(updates)) {
@@ -139,12 +167,13 @@ function AdminReviewsPage() {
 				}
 			}
 			return next
-		})
+		}, options)
 	}
 
 	const hasActiveFilters = Boolean(
 		vetFilter ||
 			ratingFilter ||
+			urlSearch ||
 			searchInput.trim() ||
 			sortKey !== 'createdAt:desc'
 	)
@@ -187,10 +216,7 @@ function AdminReviewsPage() {
 						/>
 						<Input
 							value={searchInput}
-							onChange={(event) => {
-								setSearchInput(event.target.value)
-								updateParams({ page: 1 })
-							}}
+							onChange={(event) => setSearchInput(event.target.value)}
 							placeholder="Пошук за автором, лікарем або текстом..."
 							aria-label="Пошук відгуків"
 							className="pl-10 pr-9"
@@ -198,10 +224,7 @@ function AdminReviewsPage() {
 						{searchInput ? (
 							<button
 								type="button"
-								onClick={() => {
-									setSearchInput('')
-									updateParams({ page: 1 })
-								}}
+								onClick={() => setSearchInput('')}
 								aria-label="Очистити пошук"
 								className="absolute top-1/2 right-2.5 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-subtle hover:text-ink"
 							>
@@ -215,6 +238,9 @@ function AdminReviewsPage() {
 							ariaLabel="Фільтр за лікарем"
 							icon={Stethoscope}
 							isLoading={isVetsPending}
+							isFetching={isVetsFetching}
+							onSearchChange={setVetLookupQuery}
+							selectedLabelFallback={selectedVetFallback}
 							emptyOptionLabel="Усі лікарі"
 							placeholder="Усі лікарі"
 							allowClear
@@ -292,19 +318,11 @@ function AdminReviewsPage() {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити відгуки.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити відгуки."
+					onRetry={refetch}
+				/>
 			) : reviews.length === 0 ? (
 				<EmptyState
 					icon={MessageSquareText}
@@ -325,8 +343,8 @@ function AdminReviewsPage() {
 					)}
 				>
 					{reviews.map((review) => {
-						const authorName = getPersonName(review.user)
-						const vetName = getPersonName(review.vet?.user)
+						const authorName = formatFullName(review.user)
+						const vetName = formatVetName(review.vet)
 						const vetId = review.vet?.userId || review.vetId
 						const services = Array.isArray(review.services)
 							? review.services
@@ -463,7 +481,7 @@ function AdminReviewsPage() {
 				onConfirm={handleConfirmDelete}
 				title="Видалити відгук?"
 				description={`Ви впевнені, що хочете видалити відгук користувача «${
-					deletingReview ? getPersonName(deletingReview.user) : ''
+					deletingReview ? formatFullName(deletingReview.user) : ''
 				}»? Рейтинг лікаря буде перераховано автоматично.`}
 				confirmText="Видалити відгук"
 				danger

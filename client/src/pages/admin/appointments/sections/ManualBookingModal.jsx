@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { AlertCircle, Clock, PawPrint, Stethoscope } from 'lucide-react'
+import { AlertCircle, ClipboardList, Clock, PawPrint, Stethoscope } from 'lucide-react'
 
 // API & hooks
 import { queryKeys } from '@hooks/query-keys.js'
@@ -20,9 +20,14 @@ import { useVets } from '@hooks/useVets.js'
 import { createAppointmentSchema } from '@schemas/appointment.schema.js'
 
 // Constants, config & utils
-import { env } from '@config/env.js'
 import { cn } from '@utils/cn.js'
-import { formatDuration, formatPrice } from '@utils/formatters.js'
+import { getTodayDateString } from '@utils/date.js'
+import {
+	formatDuration,
+	formatFullName,
+	formatPrice,
+	formatVetName,
+} from '@utils/formatters.js'
 import {
 	applyServerFieldErrors,
 	getErrorMessage,
@@ -33,31 +38,16 @@ import Button from '@ui/Button.jsx'
 import Input from '@ui/Input.jsx'
 import Modal from '@ui/Modal.jsx'
 import SearchableSelect from '@ui/SearchableSelect.jsx'
-import Select from '@ui/Select.jsx'
 import Textarea from '@ui/Textarea.jsx'
-
-const getTodayDateString = () => {
-	try {
-		return new Intl.DateTimeFormat('en-CA', {
-			timeZone: env.clinicTimezone,
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-		}).format(new Date())
-	} catch {
-		return new Date().toISOString().slice(0, 10)
-	}
-}
-
-const getPersonName = (user) =>
-	[user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
-	user?.email ||
-	'—'
 
 function ManualBookingBody({ onClose, createMutation }) {
 	const queryClient = useQueryClient()
 	const todayStr = useMemo(() => getTodayDateString(), [])
 	const [serverError, setServerError] = useState('')
+
+	const [petSearch, setPetSearch] = useState('')
+	const [serviceSearch, setServiceSearch] = useState('')
+	const [vetSearch, setVetSearch] = useState('')
 
 	const {
 		register,
@@ -84,24 +74,39 @@ function ManualBookingBody({ onClose, createMutation }) {
 	const selectedDate = useWatch({ control, name: 'date' })
 	const selectedStartTime = useWatch({ control, name: 'startTime' })
 
-	const { data: petsResponse, isPending: isPetsPending } = usePets({
+	const {
+		data: petsResponse,
+		isPending: isPetsPending,
+		isFetching: isPetsFetching,
+	} = usePets({
 		page: 1,
-		limit: 100,
+		limit: 50,
+		search: petSearch || undefined,
 		sortBy: 'name',
 		sortOrder: 'asc',
 	})
 
-	const { data: servicesResponse, isPending: isServicesPending } = useServices({
+	const {
+		data: servicesResponse,
+		isPending: isServicesPending,
+		isFetching: isServicesFetching,
+	} = useServices({
 		page: 1,
-		limit: 100,
+		limit: 50,
+		search: serviceSearch || undefined,
 		sortBy: 'title',
 		sortOrder: 'asc',
 	})
 
-	const { data: vetsResponse, isPending: isVetsPending } = useVets(
+	const {
+		data: vetsResponse,
+		isPending: isVetsPending,
+		isFetching: isVetsFetching,
+	} = useVets(
 		{
 			page: 1,
-			limit: 100,
+			limit: 50,
+			search: vetSearch || undefined,
 			serviceId: selectedServiceId || undefined,
 		},
 		{ enabled: Boolean(selectedServiceId) }
@@ -125,17 +130,18 @@ function ManualBookingBody({ onClose, createMutation }) {
 	const petOptions = (petsResponse?.data?.pets ?? []).map((pet) => ({
 		value: pet.id,
 		label: pet.name,
-		subtitle: `${pet.species?.name || 'Тварина'} · ${getPersonName(pet.owner)}`,
+		subtitle: `${pet.species?.name || 'Тварина'} · ${formatFullName(pet.owner)}`,
 	}))
 
 	const serviceOptions = (servicesResponse?.data?.services ?? []).map((srv) => ({
 		value: srv.id,
-		label: `${srv.title} · ${formatDuration(srv.durationMinutes)} · ${formatPrice(srv.price, 'грн')}`,
+		label: srv.title,
+		subtitle: `${formatDuration(srv.durationMinutes)} · ${formatPrice(srv.price, 'грн')}`,
 	}))
 
 	const vetOptions = (vetsResponse?.data?.vets ?? []).map((vet) => ({
 		value: vet.userId || vet.id,
-		label: getPersonName(vet.user),
+		label: formatVetName(vet),
 		subtitle: vet.specialization,
 	}))
 
@@ -197,10 +203,9 @@ function ManualBookingBody({ onClose, createMutation }) {
 				required
 				icon={PawPrint}
 				isLoading={isPetsPending}
-				disabled={isPetsPending}
-				placeholder={
-					isPetsPending ? 'Завантаження тварин...' : 'Оберіть тварину'
-				}
+				isFetching={isPetsFetching}
+				onSearchChange={setPetSearch}
+				placeholder="Оберіть тварину"
 				searchPlaceholder="Пошук за кличкою або власником..."
 				options={petOptions}
 				value={selectedPetId}
@@ -211,22 +216,23 @@ function ManualBookingBody({ onClose, createMutation }) {
 			/>
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Select
+				<SearchableSelect
 					label="Послуга"
 					required
-					disabled={isServicesPending}
-					placeholder={
-						isServicesPending ? 'Завантаження...' : 'Оберіть послугу'
-					}
-					placeholderDisabled
+					icon={ClipboardList}
+					isLoading={isServicesPending}
+					isFetching={isServicesFetching}
+					onSearchChange={setServiceSearch}
+					placeholder="Оберіть послугу"
+					searchPlaceholder="Пошук послуги за назвою..."
 					options={serviceOptions}
+					value={selectedServiceId}
+					onChange={(nextServiceId) => {
+						setValue('serviceId', nextServiceId, { shouldValidate: true })
+						setValue('vetId', '')
+						setValue('startTime', '')
+					}}
 					error={errors.serviceId?.message}
-					{...register('serviceId', {
-						onChange: () => {
-							setValue('vetId', '')
-							setValue('startTime', '')
-						},
-					})}
 				/>
 
 				<SearchableSelect
@@ -234,13 +240,11 @@ function ManualBookingBody({ onClose, createMutation }) {
 					required
 					icon={Stethoscope}
 					isLoading={isVetsPending}
-					disabled={!selectedServiceId || isVetsPending}
+					isFetching={isVetsFetching}
+					onSearchChange={setVetSearch}
+					disabled={!selectedServiceId}
 					placeholder={
-						!selectedServiceId
-							? 'Спершу оберіть послугу'
-							: isVetsPending
-								? 'Завантаження...'
-								: 'Оберіть лікаря'
+						!selectedServiceId ? 'Спершу оберіть послугу' : 'Оберіть лікаря'
 					}
 					searchPlaceholder="Пошук лікаря за імʼям або спеціалізацією..."
 					options={vetOptions}

@@ -1,6 +1,6 @@
 // External libraries
 import { useState } from 'react'
-import { Check, Clock, Loader2, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
+import { Check, Clock, Loader2, RotateCcw, Search, X } from 'lucide-react'
 
 // API & hooks
 import { useDebounce } from '@hooks/useDebounce.js'
@@ -17,9 +17,9 @@ import {
 } from '@constants/services.js'
 import { cn } from '@utils/cn.js'
 import { formatDuration, formatPrice } from '@utils/formatters.js'
-import { getErrorMessage } from '@utils/get-error-message.js'
 
 // Components
+import QueryErrorState from '@shared/QueryErrorState.jsx'
 import Badge from '@ui/Badge.jsx'
 import Button from '@ui/Button.jsx'
 import Card from '@ui/Card.jsx'
@@ -220,19 +220,11 @@ function ServiceStep({ selectedServiceId, onSelect }) {
 					))}
 				</div>
 			) : isError ? (
-				<Card className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-					<p className="text-sm text-ink-muted">
-						{getErrorMessage(error, 'Не вдалося завантажити список послуг.')}
-					</p>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={<RefreshCw className="h-4 w-4" />}
-						onClick={() => refetch()}
-					>
-						Повторити
-					</Button>
-				</Card>
+				<QueryErrorState
+					error={error}
+					fallback="Не вдалося завантажити список послуг."
+					onRetry={refetch}
+				/>
 			) : services.length === 0 ? (
 				<EmptyState
 					title="Послуг не знайдено"

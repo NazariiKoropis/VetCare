@@ -61,4 +61,27 @@ const formatDateTime = (dateInput, options = {}) => {
 	})
 }
 
-export { formatPrice, formatDuration, formatDate, formatDateTime }
+const formatFullName = (user, fallback = '—') => {
+	if (!user) return fallback
+
+	const fullName = [user.firstName, user.lastName]
+		.filter(Boolean)
+		.join(' ')
+		.trim()
+
+	return fullName || user.email || fallback
+}
+
+const formatVetName = (vet, fallback = 'Ветеринар') => {
+	const userObj = vet?.user ?? vet
+	return formatFullName(userObj, fallback)
+}
+
+export {
+	formatPrice,
+	formatDuration,
+	formatDate,
+	formatDateTime,
+	formatFullName,
+	formatVetName,
+}

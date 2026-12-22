@@ -19,6 +19,7 @@ lerna-debug.log*
 
 graphify-out/
 .agents/
+AGENTS.md
 
 # Logs
 logs/

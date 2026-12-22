@@ -49,8 +49,7 @@ function NotFoundPage() {
 				</h1>
 
 				<p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-muted">
-					Можливо, посилання застаріло, адресу введено з помилкою або запитану
-					сторінку було переміщено.
+					Перевірте адресу або перейдіть на головну.
 				</p>
 
 				<div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -64,7 +63,7 @@ function NotFoundPage() {
 									aria-hidden="true"
 									className="h-4 w-4"
 								/>
-								<span>Перейти до кабінету</span>
+								<span>До кабінету</span>
 							</Button>
 
 							<Button
@@ -100,7 +99,7 @@ function NotFoundPage() {
 									aria-hidden="true"
 									className="h-4 w-4"
 								/>
-								<span>Повернутися назад</span>
+								<span>Назад</span>
 							</Button>
 						</>
 					)}

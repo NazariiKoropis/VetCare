@@ -13,14 +13,12 @@ function AboutHero() {
 			<div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:gap-10 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
 				<div className="lg:col-span-7">
 					<h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-5xl">
-						Доказова ветеринарна медицина без стресу для вашого улюбленця
+						Доказова ветеринарія без стресу
 					</h1>
 
 					<p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
-						VetCare створено як спокійний простір турботи, де сучасні
-						ветеринарні протоколи поєднуються зі зручним онлайн-записом,
-						чесними цінами та прозорою цифровою історією здоровʼя кожної
-						тварини.
+						Сучасні протоколи, фіксовані ціни, онлайн-запис і цифрова медкартка
+						кожної тварини.
 					</p>
 
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
@@ -30,7 +28,7 @@ function AboutHero() {
 							size="lg"
 							className="w-full text-sm font-semibold sm:w-auto"
 						>
-							Записатися на прийом
+							Записатися
 						</Button>
 
 						<Button
@@ -40,7 +38,7 @@ function AboutHero() {
 							size="lg"
 							className="w-full border-border-subtle text-sm font-semibold shadow-2xs hover:border-border-strong sm:w-auto"
 						>
-							Познайомитися з лікарями
+							Лікарі
 						</Button>
 					</div>
 				</div>

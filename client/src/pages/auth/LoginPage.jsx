@@ -44,10 +44,10 @@ function LoginPage() {
 
 		try {
 			const response = await loginMutation.mutateAsync(values)
-			toast.success(response?.message || 'Ви успішно увійшли в акаунт')
+			toast.success(response?.message || 'Вхід виконано')
 		} catch (error) {
 			setServerError(
-				getErrorMessage(error, 'Не вдалося увійти. Перевірте пошту та пароль.')
+				getErrorMessage(error, 'Невірна пошта або пароль.')
 			)
 		}
 	}
@@ -55,7 +55,7 @@ function LoginPage() {
 	return (
 		<AuthShell
 			title="Вхід у кабінет"
-			subtitle="Увійдіть, щоб керувати записами та медкартками улюбленців."
+			subtitle="Записи та медкартки улюбленців в одному місці."
 			from={location.state?.from}
 			footer={
 				<p>

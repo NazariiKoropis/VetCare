@@ -38,9 +38,7 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 						Спокійна турбота про здоров&apos;я вашого улюбленця
 					</h1>
 					<p className="mt-4 max-w-lg text-base leading-relaxed text-ink-muted sm:mt-5 sm:text-lg">
-						Сучасна ветеринарна клініка з прозорими цінами, швидким
-						онлайн-записом без телефонних черг та цифровою медкарткою, яка
-						завжди під рукою.
+						Прозорі ціни, онлайн-запис без черг і цифрова медкартка улюбленця.
 					</p>
 
 					<div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
@@ -50,7 +48,7 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 							size="lg"
 							className="w-full text-sm font-semibold sm:w-auto"
 						>
-							Записатися на прийом
+							Записатися
 						</Button>
 						<Button
 							type="link"
@@ -59,7 +57,7 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 							size="lg"
 							className="w-full border-border-subtle text-sm font-semibold shadow-2xs hover:border-border-strong sm:w-auto"
 						>
-							Переглянути послуги
+							Послуги
 						</Button>
 					</div>
 

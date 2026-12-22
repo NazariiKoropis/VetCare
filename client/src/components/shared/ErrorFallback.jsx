@@ -9,7 +9,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 	const errorMessage =
 		typeof error?.message === 'string' && error.message.trim()
 			? error.message.trim()
-			: 'Виникла непередбачена помилка під час відображення сторінки.'
+			: 'Не вдалося відобразити сторінку.'
 
 	return (
 		<section
@@ -28,7 +28,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 				</div>
 
 				<h2 className="text-lg font-semibold tracking-tight text-ink">
-					Щось пішло не так
+					Помилка сторінки
 				</h2>
 
 				<p className="mt-2 text-sm leading-relaxed text-ink-muted">
@@ -41,7 +41,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 							onClick={resetErrorBoundary}
 							leftIcon={<RefreshCw className="h-4 w-4" />}
 						>
-							Спробувати ще раз
+							Оновити
 						</Button>
 					</div>
 				) : null}

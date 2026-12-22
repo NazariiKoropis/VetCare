@@ -56,13 +56,10 @@ function RegisterPage() {
 
 		try {
 			const response = await registerMutation.mutateAsync(payload)
-			toast.success(response?.message || 'Акаунт успішно створено!')
+			toast.success(response?.message || 'Акаунт створено')
 		} catch (error) {
 			setServerError(
-				getErrorMessage(
-					error,
-					'Не вдалося завершити реєстрацію. Спробуйте ще раз.'
-				)
+				getErrorMessage(error, 'Не вдалося створити акаунт.')
 			)
 		}
 	}
@@ -70,7 +67,7 @@ function RegisterPage() {
 	return (
 		<AuthShell
 			title="Створення акаунту"
-			subtitle="Зареєструйтеся, щоб записуватися онлайн і зберігати історію лікування."
+			subtitle="Онлайн-запис та історія лікування."
 			from={location.state?.from}
 			footer={
 				<p>
@@ -138,7 +135,7 @@ function RegisterPage() {
 					type="tel"
 					autoComplete="tel"
 					placeholder="+380 67 123 45 67"
-					hint="Опціонально — для швидкого звʼязку щодо візиту"
+					hint="Для звʼязку щодо візиту (необовʼязково)"
 					error={errors.phone?.message}
 					{...register('phone')}
 				/>

@@ -306,7 +306,7 @@ function BookingPage() {
 			const status = error?.response?.status
 			const message = getErrorMessage(
 				error,
-				'Не вдалося створити запис. Спробуйте ще раз.'
+				'Не вдалося створити запис.'
 			)
 			setSubmitError(message)
 
@@ -316,7 +316,7 @@ function BookingPage() {
 				await queryClient.invalidateQueries({
 					queryKey: queryKeys.appointments.slots(),
 				})
-				toast.error('Цей час уже зайнятий. Будь ласка, оберіть інший слот.')
+				toast.error('Час уже зайнятий. Оберіть інший слот.')
 			} else {
 				toast.error(message)
 			}

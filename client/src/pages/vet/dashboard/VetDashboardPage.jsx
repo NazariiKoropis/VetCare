@@ -141,7 +141,6 @@ function VetDashboardPage() {
 						type="link"
 						to={`${ROUTES.VET.APPOINTMENTS}?date=${todayStr}`}
 						size="sm"
-						rightIcon={<ArrowRight className="h-4 w-4" />}
 					>
 						Усі прийоми
 					</Button>
@@ -161,7 +160,7 @@ function VetDashboardPage() {
 						/>
 					</span>
 					<div>
-						<p className="text-xs font-medium text-ink-faint">
+						<p className="text-sm font-medium text-ink-faint">
 							Сьогоднішня зміна
 						</p>
 						{todayShift ? (

@@ -32,12 +32,12 @@ const HERO_METRICS = [
 function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 	return (
 		<section className="relative overflow-x-clip bg-page">
-			<div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 py-8 sm:gap-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+			<div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 py-12 sm:gap-10 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
 				<div className="lg:col-span-6">
-					<h1 className="max-w-lg text-[2rem] font-bold leading-[1.14] tracking-tight text-ink sm:text-5xl sm:leading-[1.12] lg:text-[3.25rem]">
+					<h1 className="max-w-lg text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-5xl">
 						Спокійна турбота про здоров&apos;я вашого улюбленця
 					</h1>
-					<p className="mt-3.5 max-w-lg text-[15px] leading-relaxed text-ink-muted sm:mt-5 sm:text-[17px]">
+					<p className="mt-4 max-w-lg text-base leading-relaxed text-ink-muted sm:mt-5 sm:text-lg">
 						Сучасна ветеринарна клініка з прозорими цінами, швидким
 						онлайн-записом без телефонних черг та цифровою медкарткою, яка
 						завжди під рукою.
@@ -63,13 +63,13 @@ function Hero({ nearestSlotLabel = 'Сьогодні, 14:30' }) {
 						</Button>
 					</div>
 
-					<dl className="sr-only md:not-sr-only md:mt-10 md:grid md:grid-cols-3 md:gap-6 md:border-t md:border-border-subtle md:pt-7">
+					<dl className="mt-6 grid grid-cols-3 gap-3 border-t border-border-subtle pt-5 md:mt-10 md:gap-6 md:pt-7">
 						{HERO_METRICS.map(({ id, value, label }) => (
 							<div
 								key={id}
 								className="flex flex-col-reverse"
 							>
-								<dt className="mt-1 text-xs leading-snug text-ink-muted sm:text-sm">
+								<dt className="mt-1 text-sm leading-snug text-ink-muted">
 									{label}
 								</dt>
 								<dd className="text-xl font-bold tracking-tight text-ink tabular-nums sm:text-2xl">

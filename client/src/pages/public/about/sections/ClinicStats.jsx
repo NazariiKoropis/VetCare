@@ -30,7 +30,7 @@ function ClinicStats() {
 			aria-labelledby="about-stats-heading"
 			className="border-t border-border-subtle bg-subtle"
 		>
-			<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+			<div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 				<h2
 					id="about-stats-heading"
 					className="sr-only"
@@ -45,7 +45,7 @@ function ClinicStats() {
 							padding="md"
 							className="flex flex-col-reverse justify-center"
 						>
-							<dt className="mt-1.5 text-xs leading-snug text-ink-muted sm:text-sm">
+							<dt className="mt-1.5 text-sm leading-snug text-ink-muted">
 								{label}
 							</dt>
 							<dd className="text-2xl font-bold tracking-tight text-primary tabular-nums sm:text-3xl">

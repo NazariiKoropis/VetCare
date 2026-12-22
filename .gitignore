@@ -17,6 +17,9 @@ lerna-debug.log*
 */.env.*
 !*/.env.example
 
+graphify-out/
+.agents/
+
 # Logs
 logs/
 *.log
@@ -60,4 +63,3 @@ Thumbs.db
 *.sw?
 *.sublime-project
 *.sublime-workspace
-

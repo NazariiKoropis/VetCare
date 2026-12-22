@@ -5,11 +5,7 @@ import { CheckCircle2, Info } from 'lucide-react'
 import { ROUTES } from '@constants/routes.js'
 
 // Components
-import Badge from '@ui/Badge.jsx'
 import Card from '@ui/Card.jsx'
-
-// Local modules & styles
-import heroTitle from '@assets/heroTitle.jpg'
 
 const AUTH_HIGHLIGHTS = [
 	'Онлайн-запис у 15-хвилинній сітці без очікування на лінії',
@@ -41,22 +37,14 @@ function AuthShell({ title, subtitle, from = null, footer = null, children }) {
 
 	return (
 		<section className="bg-page">
-			<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+			<div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
 				<div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
 					<div className="hidden lg:col-span-6 lg:flex lg:flex-col lg:justify-between">
 						<Card
 							padding="lg"
-							className="flex h-full flex-col justify-between gap-6 bg-subtle"
+							className="flex h-full flex-col justify-center bg-subtle"
 						>
 							<div className="space-y-5">
-								<Badge
-									variant="primary"
-									size="md"
-									className="font-semibold"
-								>
-									Клініка VetCare
-								</Badge>
-
 								<div className="space-y-3">
 									<h2 className="text-2xl font-bold leading-snug tracking-tight text-ink xl:text-3xl">
 										Спокійна турбота про здоровʼя вашого улюбленця
@@ -82,18 +70,10 @@ function AuthShell({ title, subtitle, from = null, footer = null, children }) {
 									))}
 								</ul>
 							</div>
-
-							<div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-xs">
-								<img
-									src={heroTitle}
-									alt="Ветеринарний лікар VetCare проводить огляд домашнього улюбленця"
-									className="aspect-16/10 w-full object-cover object-center"
-								/>
-							</div>
 						</Card>
 					</div>
 
-					<div className="mx-auto flex w-full max-w-md flex-col justify-center lg:col-span-6 lg:max-w-none">
+					<div className="mx-auto flex w-full max-w-md flex-col justify-center lg:col-span-6 lg:max-w-md">
 						<Card
 							padding="lg"
 							className="w-full"

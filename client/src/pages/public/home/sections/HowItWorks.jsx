@@ -34,7 +34,7 @@ function HowItWorks() {
 			aria-labelledby="how-it-works-heading"
 			className="border-t border-border-subtle bg-page"
 		>
-			<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+			<div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
 				<div>
 					<h2
 						id="how-it-works-heading"
@@ -62,11 +62,11 @@ function HowItWorks() {
 								</span>
 
 								<div className="min-w-0 flex-1 sm:mt-5">
-									<h3 className="text-[15px] font-bold leading-snug tracking-tight text-ink sm:text-lg">
+									<h3 className="text-base font-bold leading-snug tracking-tight text-ink sm:text-lg">
 										{title}
 									</h3>
 
-									<p className="mt-1 text-[13px] leading-relaxed text-ink-muted sm:mt-2.5 sm:text-sm">
+									<p className="mt-1 text-sm leading-relaxed text-ink-muted sm:mt-2.5">
 										{description}
 									</p>
 								</div>

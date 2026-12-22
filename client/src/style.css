@@ -14,15 +14,15 @@
 
 	--text-primary: #18221f;
 	--text-secondary: #5a6560;
-	--text-muted: #7c8782;
+	--text-muted: #5f6b66;
 
 	--brand-primary: #1e3f35;
 	--brand-primary-hover: #152e27;
 	--brand-primary-soft: #e7f0ec;
 	--brand-primary-foreground: #fbf9f5;
 
-	--brand-accent: #c87d55;
-	--brand-accent-hover: #b36a43;
+	--brand-accent: #a85f38;
+	--brand-accent-hover: #914f2d;
 	--brand-accent-soft: #faefe8;
 	--brand-accent-foreground: #ffffff;
 
@@ -54,7 +54,7 @@
 
 	--text-primary: #eef3f0;
 	--text-secondary: #a7b6b0;
-	--text-muted: #788882;
+	--text-muted: #8fa09a;
 
 	--brand-primary: #4da388;
 	--brand-primary-hover: #62b69b;
@@ -139,6 +139,7 @@
 		background-color: var(--bg-page);
 		color: var(--text-primary);
 		font-family:
+			'Manrope',
 			ui-sans-serif,
 			system-ui,
 			-apple-system,

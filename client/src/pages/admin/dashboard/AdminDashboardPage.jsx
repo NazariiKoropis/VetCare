@@ -79,7 +79,7 @@ function DistributionBar({ label, count, total, color }) {
 
 	return (
 		<div className="space-y-1.5">
-			<div className="flex items-center justify-between gap-2 text-xs">
+			<div className="flex items-center justify-between gap-2 text-sm">
 				<span className="truncate font-medium text-ink">{label}</span>
 				<span className="shrink-0 text-ink-muted tabular-nums">
 					{count} ({percent}%)

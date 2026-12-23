@@ -1,418 +1,676 @@
 import 'dotenv/config'
+import crypto from 'node:crypto'
 import path from 'node:path'
 import argon2 from 'argon2'
-import { Gender, Role } from '@prisma/client'
+import dayjs from 'dayjs'
+import { AppointmentStatus, Role } from '@prisma/client'
+import { REFRESH_TOKEN_DAYS } from '#configs/cookie.config.js'
 import { prisma } from '#configs/prisma.js'
-import { formatLocalDate, parseDateOnly } from '#utils/date-time.js'
+import {
+	SLOT_STEP_MINUTES,
+	formatLocalDate,
+	intervalsOverlap,
+	minutesToTime,
+	parseDateOnly,
+	timeToMinutes
+} from '#utils/date-time.js'
+import { hashToken } from '#utils/hash-token.js'
+import { cleanupOrphanUploads, ensureUploadAssets } from './seed-assets.js'
+import {
+	COMPLETED_VISITS,
+	EXTRA_APPOINTMENTS,
+	SEED_ADMINS,
+	SEED_CLIENTS,
+	SEED_PETS,
+	SEED_PET_SPECIES,
+	SEED_SERVICES,
+	SEED_SERVICE_CATEGORIES,
+	SEED_TAGS,
+	SEED_VETS,
+	SESSION_DEVICES
+} from './seed-data.js'
 
-const SEED_TAGS = [
-	{ name: 'Therapy', color: '#3B82F6' },
-	{ name: 'Surgery', color: '#EF4444' },
-	{ name: 'Dermatology', color: '#10B981' },
-	{ name: 'Cardiology', color: '#EC4899' },
-	{ name: 'Dentistry', color: '#F59E0B' },
-	{ name: 'Diagnostics', color: '#8B5CF6' }
+const SHIFT_TEMPLATES = [
+	{ startTime: '08:30', endTime: '17:30', breakStart: '12:30', breakEnd: '13:30' },
+	{ startTime: '09:00', endTime: '18:00', breakStart: '13:00', breakEnd: '14:00' },
+	{ startTime: '09:30', endTime: '18:30', breakStart: '13:30', breakEnd: '14:30' }
 ]
 
-const SEED_SERVICE_CATEGORIES = [
-	{ name: 'Consultation', color: '#1E3F35' },
-	{ name: 'Vaccination', color: '#2F6F5E' },
-	{ name: 'Diagnostics', color: '#C87D55' },
-	{ name: 'Dentistry', color: '#3B6E8C' },
-	{ name: 'Surgery', color: '#B85C38' }
+const ACTIVE_APPOINTMENT_STATUSES = new Set([
+	AppointmentStatus.PENDING,
+	AppointmentStatus.CONFIRMED,
+	AppointmentStatus.COMPLETED
+])
+
+const collectReferencedUploads = () => [
+	...SEED_VETS.map((vet) => vet.photoUrl),
+	...SEED_PETS.map((pet) => pet.photoUrl),
+	...COMPLETED_VISITS.flatMap((visit) => visit.record?.attachments ?? [])
 ]
 
-const SEED_PET_SPECIES = [
-	{ code: 'cat', name: 'Кіт' },
-	{ code: 'dog', name: 'Собака' },
-	{ code: 'rabbit', name: 'Кролик' },
-	{ code: 'bird', name: 'Птах' },
-	{ code: 'hamster', name: 'Хомʼяк' },
-	{ code: 'guinea-pig', name: 'Морська свинка' },
-	{ code: 'ferret', name: 'Тхір' },
-	{ code: 'turtle', name: 'Черепаха' },
-	{ code: 'reptile', name: 'Рептилія' },
-	{ code: 'fish', name: 'Риба' },
-	{ code: 'other', name: 'Інше' }
-]
+const buildClinicWorkdays = (pastDaysCount = 10, futureDaysCount = 21) => {
+	const todayUtc = parseDateOnly(formatLocalDate())
+	const pastDays = []
+	const futureDays = []
+	let todayWorkday = null
 
-const SEED_PETS = [
-	{
-		name: 'Міло',
-		speciesCode: 'cat',
-		breed: 'Британська короткошерста',
-		gender: Gender.MALE,
-		birthDate: new Date('2022-05-14T00:00:00.000Z'),
-		weight: 4.8,
-		microchipNumber: '981020000000001',
-		additionalData: 'Спокійний під час огляду.'
-	},
-	{
-		name: 'Рекс',
-		speciesCode: 'dog',
-		breed: 'Золотистий ретривер',
-		gender: Gender.MALE,
-		birthDate: new Date('2021-08-03T00:00:00.000Z'),
-		weight: 31.5,
-		microchipNumber: '981020000000002',
-		additionalData: 'Любить ласощі після вакцинації.'
-	}
-]
-
-const SEED_SERVICES = [
-	{
-		title: 'General Veterinary Consultation',
-		description: 'Comprehensive physical examination, anamnesis, and care recommendations.',
-		price: '500.00',
-		durationMinutes: 30,
-		category: 'Consultation'
-	},
-	{
-		title: 'Annual Vaccination Complex',
-		description: 'Pre-vaccination checkup and administration of core annual vaccine.',
-		price: '850.00',
-		durationMinutes: 30,
-		category: 'Vaccination'
-	},
-	{
-		title: 'Abdominal Ultrasound (FAST)',
-		description: 'Diagnostic ultrasound examination of abdominal organs.',
-		price: '950.00',
-		durationMinutes: 45,
-		category: 'Diagnostics'
-	},
-	{
-		title: 'Ultrasonic Dental Cleaning',
-		description: 'Tartar removal, polishing, and oral cavity sanitation.',
-		price: '1600.00',
-		durationMinutes: 60,
-		category: 'Dentistry'
-	},
-	{
-		title: 'Dermatological Consultation & Scraping',
-		description: 'Skin and coat examination with microscopic cytology.',
-		price: '700.00',
-		durationMinutes: 30,
-		category: 'Consultation'
-	},
-	{
-		title: 'Minor Soft Tissue Surgery',
-		description: 'Outpatient surgical procedure including postoperative care instructions.',
-		price: '2400.00',
-		durationMinutes: 60,
-		category: 'Surgery'
-	}
-]
-
-const SEED_VETS = [
-	{
-		email: 'vet.therapist@vetcare.com',
-		firstName: 'Olena',
-		lastName: 'Kovalenko',
-		phone: '+380671112233',
-		gender: Gender.FEMALE,
-		birthDate: new Date('1989-04-15T00:00:00.000Z'),
-		specialization: 'Chief Therapist & Dermatologist',
-		hireDate: new Date('2019-03-01T00:00:00.000Z'),
-		bio: 'Specializes in internal medicine, preventive care, and dermatology for cats and dogs.',
-		tagNames: ['Therapy', 'Dermatology', 'Diagnostics'],
-		serviceTitles: [
-			'General Veterinary Consultation',
-			'Annual Vaccination Complex',
-			'Dermatological Consultation & Scraping',
-			'Abdominal Ultrasound (FAST)'
-		]
-	},
-	{
-		email: 'vet.surgeon@vetcare.com',
-		firstName: 'Andrii',
-		lastName: 'Shevchenko',
-		phone: '+380672223344',
-		gender: Gender.MALE,
-		birthDate: new Date('1985-09-22T00:00:00.000Z'),
-		specialization: 'Veterinary Surgeon & Diagnostician',
-		hireDate: new Date('2017-06-12T00:00:00.000Z'),
-		bio: 'Performs soft tissue surgeries and diagnostic ultrasound examinations.',
-		tagNames: ['Surgery', 'Diagnostics', 'Cardiology'],
-		serviceTitles: [
-			'General Veterinary Consultation',
-			'Abdominal Ultrasound (FAST)',
-			'Minor Soft Tissue Surgery'
-		]
-	},
-	{
-		email: 'vet.dentist@vetcare.com',
-		firstName: 'Iryna',
-		lastName: 'Bondarenko',
-		phone: '+380673334455',
-		gender: Gender.FEMALE,
-		birthDate: new Date('1992-11-08T00:00:00.000Z'),
-		specialization: 'Veterinary Dentist & Therapist',
-		hireDate: new Date('2021-02-15T00:00:00.000Z'),
-		bio: 'Focused on veterinary dentistry, oral hygiene, and routine preventive checkups.',
-		tagNames: ['Dentistry', 'Therapy'],
-		serviceTitles: [
-			'General Veterinary Consultation',
-			'Annual Vaccination Complex',
-			'Ultrasonic Dental Cleaning'
-		]
-	}
-]
-
-const buildUpcomingClinicDates = (daysAhead = 14) => {
-	const todayUtcMidnight = parseDateOnly(formatLocalDate())
-	const dates = []
-
-	for (let offset = 0; offset < daysAhead; offset++) {
-		const candidate = new Date(todayUtcMidnight)
+	for (let offset = -pastDaysCount; offset <= futureDaysCount; offset++) {
+		const candidate = new Date(todayUtc)
 		candidate.setUTCDate(candidate.getUTCDate() + offset)
 
-		// Skip Sundays (0) for default clinic schedule template
-		if (candidate.getUTCDay() !== 0) {
-			dates.push(candidate)
+		// Clinic works Monday–Saturday (skip Sunday = 0)
+		if (candidate.getUTCDay() === 0) continue
+
+		if (offset < 0) {
+			pastDays.push(candidate)
+		} else if (offset === 0) {
+			todayWorkday = candidate
+		} else {
+			futureDays.push(candidate)
 		}
 	}
 
-	return dates
+	const allShiftDays = [
+		...pastDays,
+		...(todayWorkday ? [todayWorkday] : []),
+		...futureDays
+	]
+
+	return { pastDays, todayWorkday, futureDays, allShiftDays }
 }
 
-const seed = async () => {
-	const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@vetcare.com').trim().toLowerCase()
-	const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!'
-	const vetPassword = process.env.SEED_VET_PASSWORD || 'VetPass123!'
-	const clientEmail = (process.env.SEED_CLIENT_EMAIL || 'client@vetcare.com').trim().toLowerCase()
-	const clientPassword = process.env.SEED_CLIENT_PASSWORD || 'Client123!'
+const assertValidAppointmentSlot = ({
+	vetEmail,
+	date,
+	startTime,
+	durationMinutes,
+	status,
+	scheduleMap,
+	vetServiceSet,
+	bookedIntervalsMap,
+	vetId,
+	serviceId
+}) => {
+	if (durationMinutes % SLOT_STEP_MINUTES !== 0) {
+		throw new Error(`Service duration ${durationMinutes} is not a multiple of ${SLOT_STEP_MINUTES}`)
+	}
 
-	const [adminPasswordHash, vetPasswordHash, clientPasswordHash] = await Promise.all([
-		argon2.hash(adminPassword),
-		argon2.hash(vetPassword),
-		argon2.hash(clientPassword)
-	])
+	const startMin = timeToMinutes(startTime)
+	if (startMin % SLOT_STEP_MINUTES !== 0) {
+		throw new Error(`Appointment startTime ${startTime} does not align with ${SLOT_STEP_MINUTES}-min grid`)
+	}
 
-	// 1. First ADMIN user (idempotent upsert)
-	await prisma.user.upsert({
-		where: { email: adminEmail },
-		update: {
-			role: Role.ADMIN
-		},
-		create: {
-			email: adminEmail,
-			passwordHash: adminPasswordHash,
-			firstName: process.env.SEED_ADMIN_FIRST_NAME || 'System',
-			lastName: process.env.SEED_ADMIN_LAST_NAME || 'Administrator',
-			phone: '+380500000001',
-			gender: Gender.OTHER,
-			role: Role.ADMIN
+	if (!vetServiceSet.has(`${vetId}:${serviceId}`)) {
+		throw new Error(`Vet ${vetEmail} does not provide service ${serviceId}`)
+	}
+
+	const dateKey = `${vetId}:${date.toISOString().slice(0, 10)}`
+	const schedule = scheduleMap.get(dateKey)
+	if (!schedule) {
+		throw new Error(`Missing schedule for vet ${vetEmail} on ${dateKey}`)
+	}
+
+	const endMin = startMin + durationMinutes
+	const shiftStart = timeToMinutes(schedule.startTime)
+	const shiftEnd = timeToMinutes(schedule.endTime)
+
+	if (startMin < shiftStart || endMin > shiftEnd) {
+		throw new Error(`Slot ${startTime} (${durationMinutes}m) falls outside shift for ${vetEmail} on ${dateKey}`)
+	}
+
+	if (schedule.breakStart && schedule.breakEnd) {
+		const bStart = timeToMinutes(schedule.breakStart)
+		const bEnd = timeToMinutes(schedule.breakEnd)
+		if (intervalsOverlap(startMin, endMin, bStart, bEnd)) {
+			throw new Error(`Slot ${startTime} overlaps break for ${vetEmail} on ${dateKey}`)
 		}
-	})
+	}
 
-	// 2. Base Tags (idempotent upsert by unique name)
-	const tagRecords = await Promise.all(
-		SEED_TAGS.map((tag) =>
-			prisma.tag.upsert({
-				where: { name: tag.name },
-				update: { color: tag.color },
-				create: tag
-			})
+	if (ACTIVE_APPOINTMENT_STATUSES.has(status)) {
+		const existing = bookedIntervalsMap.get(dateKey) ?? []
+		const hasConflict = existing.some((slot) =>
+			intervalsOverlap(startMin, endMin, slot.start, slot.end)
 		)
-	)
-	const tagsByName = new Map(tagRecords.map((t) => [t.name, t]))
-
-	// 2b. Base Service Categories (idempotent upsert by unique name)
-	const categoryRecords = await Promise.all(
-		SEED_SERVICE_CATEGORIES.map((cat) =>
-			prisma.serviceCategory.upsert({
-				where: { name: cat.name },
-				update: { color: cat.color },
-				create: cat
-			})
-		)
-	)
-	const categoriesByName = new Map(categoryRecords.map((c) => [c.name.toLowerCase(), c]))
-
-	// 2c. Base Pet Species (idempotent upsert by unique code)
-	const petSpeciesRecords = await Promise.all(
-		SEED_PET_SPECIES.map((item) =>
-			prisma.petSpecies.upsert({
-				where: { code: item.code },
-				update: { name: item.name },
-				create: item
-			})
-		)
-	)
-	const petSpeciesByCode = new Map(petSpeciesRecords.map((s) => [s.code, s]))
-
-	// 3. Base Services (idempotent check by case-insensitive title)
-	const serviceRecords = []
-	for (const svc of SEED_SERVICES) {
-		const matchedCategory = categoriesByName.get(svc.category.toLowerCase())
-		if (!matchedCategory) {
-			throw new Error(`Seed service category "${svc.category}" not found in SEED_SERVICE_CATEGORIES`)
+		if (hasConflict) {
+			throw new Error(`Overlapping active appointment slot for ${vetEmail} on ${dateKey} at ${startTime}`)
 		}
+		existing.push({ start: startMin, end: endMin })
+		bookedIntervalsMap.set(dateKey, existing)
+	}
 
-		const servicePayload = {
-			title: svc.title,
-			description: svc.description,
-			price: svc.price,
-			durationMinutes: svc.durationMinutes,
-			categoryId: matchedCategory.id
-		}
+	return minutesToTime(endMin)
+}
 
-		const existing = await prisma.service.findFirst({
-			where: {
-				title: { equals: svc.title, mode: 'insensitive' }
-			}
+const recalculateAllVetRatings = async (tx, vetIds) => {
+	for (const vetId of vetIds) {
+		const aggregation = await tx.review.aggregate({
+			where: { vetId },
+			_avg: { rating: true }
 		})
 
-		const record = existing
-			? await prisma.service.update({
-					where: { id: existing.id },
-					data: {
-						description: servicePayload.description,
-						price: servicePayload.price,
-						durationMinutes: servicePayload.durationMinutes,
-						categoryId: servicePayload.categoryId
+		const avgRating = aggregation._avg.rating
+			? Number(aggregation._avg.rating.toFixed(2))
+			: 0
+
+		await tx.veterinarian.update({
+			where: { userId: vetId },
+			data: { rating: avgRating }
+		})
+	}
+}
+
+const truncateAllDomainTables = async (tx) => {
+	await tx.$executeRawUnsafe(`
+		TRUNCATE TABLE
+			"reviews",
+			"medical_records",
+			"appointments",
+			"schedules",
+			"vet_services",
+			"services",
+			"service_categories",
+			"pets",
+			"pet_species",
+			"vet_tags",
+			"tags",
+			"veterinarians",
+			"sessions",
+			"users"
+		RESTART IDENTITY CASCADE;
+	`)
+}
+
+const seed = async ({ reset = false } = {}) => {
+	const demoPassword = process.env.SEED_DEMO_PASSWORD || 'VetCare2026!'
+	const passwordHash = await argon2.hash(demoPassword)
+
+	const referencedUploads = collectReferencedUploads()
+	if (reset) {
+		const removedOrphans = await cleanupOrphanUploads(referencedUploads)
+		if (removedOrphans > 0) {
+			console.log(`🧹 Cleaned ${removedOrphans} orphan upload file(s).`)
+		}
+	}
+	const assetStats = await ensureUploadAssets(referencedUploads)
+
+	const { pastDays, futureDays, allShiftDays } = buildClinicWorkdays(11, 21)
+	if (pastDays.length < 6 || futureDays.length < 10) {
+		throw new Error('Insufficient clinic workdays generated for seed window')
+	}
+
+	const summary = await prisma.$transaction(
+		async (tx) => {
+			if (reset) {
+				await truncateAllDomainTables(tx)
+			}
+
+			// 1. ADMIN users
+			const adminUsers = []
+			for (const adminDef of SEED_ADMINS) {
+				const admin = await tx.user.upsert({
+					where: { email: adminDef.email },
+					update: {
+						firstName: adminDef.firstName,
+						lastName: adminDef.lastName,
+						phone: adminDef.phone,
+						gender: adminDef.gender,
+						birthDate: parseDateOnly(adminDef.birthDate),
+						passwordHash,
+						role: Role.ADMIN
+					},
+					create: {
+						email: adminDef.email,
+						passwordHash,
+						firstName: adminDef.firstName,
+						lastName: adminDef.lastName,
+						phone: adminDef.phone,
+						gender: adminDef.gender,
+						birthDate: parseDateOnly(adminDef.birthDate),
+						role: Role.ADMIN
 					}
 				})
-			: await prisma.service.create({ data: servicePayload })
-
-		serviceRecords.push(record)
-	}
-	const servicesByTitle = new Map(serviceRecords.map((s) => [s.title, s]))
-
-	// 4. Test Veterinarians + Tags + Services + Upcoming Schedules
-	const upcomingDates = buildUpcomingClinicDates(14)
-
-	for (const vetDef of SEED_VETS) {
-		const user = await prisma.user.upsert({
-			where: { email: vetDef.email },
-			update: {
-				role: Role.VET
-			},
-			create: {
-				email: vetDef.email,
-				passwordHash: vetPasswordHash,
-				firstName: vetDef.firstName,
-				lastName: vetDef.lastName,
-				phone: vetDef.phone,
-				gender: vetDef.gender,
-				birthDate: vetDef.birthDate,
-				role: Role.VET
+				adminUsers.push(admin)
 			}
-		})
 
-		await prisma.veterinarian.upsert({
-			where: { userId: user.id },
-			update: {
-				specialization: vetDef.specialization,
-				hireDate: vetDef.hireDate,
-				bio: vetDef.bio
-			},
-			create: {
-				userId: user.id,
-				specialization: vetDef.specialization,
-				hireDate: vetDef.hireDate,
-				bio: vetDef.bio
+			// 2. Tags (20)
+			const tagRecords = []
+			for (const tagDef of SEED_TAGS) {
+				const tag = await tx.tag.upsert({
+					where: { name: tagDef.name },
+					update: { color: tagDef.color },
+					create: tagDef
+				})
+				tagRecords.push(tag)
 			}
-		})
+			const tagsByName = new Map(tagRecords.map((t) => [t.name, t]))
 
-		const vetTagIds = vetDef.tagNames.map((name) => tagsByName.get(name)?.id).filter(Boolean)
-		if (vetTagIds.length > 0) {
-			await prisma.vetTag.createMany({
-				data: vetTagIds.map((tagId) => ({ vetId: user.id, tagId })),
-				skipDuplicates: true
-			})
-		}
+			// 3. Service Categories (20)
+			const categoryRecords = []
+			for (const catDef of SEED_SERVICE_CATEGORIES) {
+				const category = await tx.serviceCategory.upsert({
+					where: { name: catDef.name },
+					update: { color: catDef.color },
+					create: catDef
+				})
+				categoryRecords.push(category)
+			}
+			const categoriesByName = new Map(categoryRecords.map((c) => [c.name, c]))
 
-		const vetServiceIds = vetDef.serviceTitles
-			.map((title) => servicesByTitle.get(title)?.id)
-			.filter(Boolean)
-		if (vetServiceIds.length > 0) {
-			await prisma.vetService.createMany({
-				data: vetServiceIds.map((serviceId) => ({ vetId: user.id, serviceId })),
-				skipDuplicates: true
-			})
-		}
+			// 4. Pet Species (20)
+			const speciesRecords = []
+			for (const spDef of SEED_PET_SPECIES) {
+				const species = await tx.petSpecies.upsert({
+					where: { code: spDef.code },
+					update: { name: spDef.name },
+					create: spDef
+				})
+				speciesRecords.push(species)
+			}
+			const speciesByCode = new Map(speciesRecords.map((s) => [s.code, s]))
 
-		for (const shiftDate of upcomingDates) {
-			await prisma.schedule.upsert({
-				where: {
-					vetId_date: {
-						vetId: user.id,
-						date: shiftDate
-					}
-				},
-				update: {},
-				create: {
-					vetId: user.id,
-					date: shiftDate,
-					startTime: '09:00',
-					endTime: '18:00',
-					breakStart: '13:00',
-					breakEnd: '14:00'
+			// 5. Services (30, all durations multiples of 15 min)
+			const servicesByCode = new Map()
+			for (const svcDef of SEED_SERVICES) {
+				const category = categoriesByName.get(svcDef.category)
+				if (!category) {
+					throw new Error(`Missing service category: ${svcDef.category}`)
 				}
-			})
-		}
-	}
 
-	// 5. Sample CLIENT user and pets (idempotent upsert by email and microchipNumber)
-	const clientUser = await prisma.user.upsert({
-		where: { email: clientEmail },
-		update: {
-			role: Role.CLIENT
-		},
-		create: {
-			email: clientEmail,
-			passwordHash: clientPasswordHash,
-			firstName: process.env.SEED_CLIENT_FIRST_NAME || 'Олена',
-			lastName: process.env.SEED_CLIENT_LAST_NAME || 'Мельник',
-			phone: '+380679990001',
-			gender: Gender.FEMALE,
-			role: Role.CLIENT
-		}
-	})
+				const existing = await tx.service.findFirst({
+					where: { title: { equals: svcDef.title, mode: 'insensitive' } }
+				})
 
-	for (const petDef of SEED_PETS) {
-		const matchedSpecies = petSpeciesByCode.get(petDef.speciesCode)
-		if (!matchedSpecies) {
-			throw new Error(`Seed pet species "${petDef.speciesCode}" not found in SEED_PET_SPECIES`)
-		}
+				const payload = {
+					title: svcDef.title,
+					description: svcDef.description,
+					price: svcDef.price,
+					durationMinutes: svcDef.durationMinutes,
+					categoryId: category.id
+				}
 
-		await prisma.pet.upsert({
-			where: { microchipNumber: petDef.microchipNumber },
-			update: {
-				name: petDef.name,
-				speciesId: matchedSpecies.id,
-				breed: petDef.breed,
-				gender: petDef.gender,
-				birthDate: petDef.birthDate,
-				weight: petDef.weight,
-				additionalData: petDef.additionalData
-			},
-			create: {
-				ownerId: clientUser.id,
-				name: petDef.name,
-				speciesId: matchedSpecies.id,
-				breed: petDef.breed,
-				gender: petDef.gender,
-				birthDate: petDef.birthDate,
-				weight: petDef.weight,
-				microchipNumber: petDef.microchipNumber,
-				additionalData: petDef.additionalData
+				const service = existing
+					? await tx.service.update({ where: { id: existing.id }, data: payload })
+					: await tx.service.create({ data: payload })
+
+				servicesByCode.set(svcDef.code, service)
 			}
-		})
-	}
+
+			// 6. Veterinarians (20) + VetTag + VetService + Schedules (past, current, future weeks)
+			const vetUsers = []
+			const scheduleMap = new Map()
+			const vetServiceSet = new Set()
+
+			for (let vetIdx = 0; vetIdx < SEED_VETS.length; vetIdx++) {
+				const vetDef = SEED_VETS[vetIdx]
+				const user = await tx.user.upsert({
+					where: { email: vetDef.email },
+					update: {
+						firstName: vetDef.firstName,
+						lastName: vetDef.lastName,
+						phone: vetDef.phone,
+						gender: vetDef.gender,
+						birthDate: parseDateOnly(vetDef.birthDate),
+						passwordHash,
+						role: Role.VET
+					},
+					create: {
+						email: vetDef.email,
+						passwordHash,
+						firstName: vetDef.firstName,
+						lastName: vetDef.lastName,
+						phone: vetDef.phone,
+						gender: vetDef.gender,
+						birthDate: parseDateOnly(vetDef.birthDate),
+						role: Role.VET
+					}
+				})
+				vetUsers.push(user)
+
+				await tx.veterinarian.upsert({
+					where: { userId: user.id },
+					update: {
+						specialization: vetDef.specialization,
+						hireDate: parseDateOnly(vetDef.hireDate),
+						bio: vetDef.bio,
+						photoUrl: vetDef.photoUrl
+					},
+					create: {
+						userId: user.id,
+						specialization: vetDef.specialization,
+						hireDate: parseDateOnly(vetDef.hireDate),
+						bio: vetDef.bio,
+						photoUrl: vetDef.photoUrl,
+						rating: 0
+					}
+				})
+
+				const tagIds = vetDef.tagNames.map((tagName) => {
+					const tag = tagsByName.get(tagName)
+					if (!tag) throw new Error(`Unknown tag "${tagName}" for vet ${vetDef.email}`)
+					return tag.id
+				})
+
+				await tx.vetTag.createMany({
+					data: tagIds.map((tagId) => ({ vetId: user.id, tagId })),
+					skipDuplicates: true
+				})
+
+				const serviceIds = vetDef.serviceCodes.map((code) => {
+					const svc = servicesByCode.get(code)
+					if (!svc) throw new Error(`Unknown service code "${code}" for vet ${vetDef.email}`)
+					vetServiceSet.add(`${user.id}:${svc.id}`)
+					return svc.id
+				})
+
+				await tx.vetService.createMany({
+					data: serviceIds.map((serviceId) => ({ vetId: user.id, serviceId })),
+					skipDuplicates: true
+				})
+
+				const shiftTemplate = SHIFT_TEMPLATES[vetIdx % SHIFT_TEMPLATES.length]
+				for (const shiftDate of allShiftDays) {
+					const schedule = await tx.schedule.upsert({
+						where: {
+							vetId_date: {
+								vetId: user.id,
+								date: shiftDate
+							}
+						},
+						update: shiftTemplate,
+						create: {
+							vetId: user.id,
+							date: shiftDate,
+							...shiftTemplate
+						}
+					})
+					scheduleMap.set(`${user.id}:${shiftDate.toISOString().slice(0, 10)}`, schedule)
+				}
+			}
+
+			// 7. Clients (24)
+			const clientUsers = []
+			for (const clientDef of SEED_CLIENTS) {
+				const client = await tx.user.upsert({
+					where: { email: clientDef.email },
+					update: {
+						firstName: clientDef.firstName,
+						lastName: clientDef.lastName,
+						phone: clientDef.phone,
+						gender: clientDef.gender,
+						birthDate: parseDateOnly(clientDef.birthDate),
+						passwordHash,
+						role: Role.CLIENT
+					},
+					create: {
+						email: clientDef.email,
+						passwordHash,
+						firstName: clientDef.firstName,
+						lastName: clientDef.lastName,
+						phone: clientDef.phone,
+						gender: clientDef.gender,
+						birthDate: parseDateOnly(clientDef.birthDate),
+						role: Role.CLIENT
+					}
+				})
+				clientUsers.push(client)
+			}
+
+			// 8. Pets (32)
+			const petRecords = []
+			for (const petDef of SEED_PETS) {
+				const owner = clientUsers[petDef.ownerIndex]
+				const species = speciesByCode.get(petDef.speciesCode)
+				if (!owner || !species) {
+					throw new Error(`Invalid owner or species for pet ${petDef.name}`)
+				}
+
+				const petPayload = {
+					ownerId: owner.id,
+					name: petDef.name,
+					speciesId: species.id,
+					breed: petDef.breed,
+					gender: petDef.gender,
+					birthDate: parseDateOnly(petDef.birthDate),
+					weight: petDef.weight,
+					photoUrl: petDef.photoUrl,
+					additionalData: petDef.additionalData
+				}
+
+				const pet = await tx.pet.upsert({
+					where: { microchipNumber: petDef.microchipNumber },
+					update: petPayload,
+					create: {
+						...petPayload,
+						microchipNumber: petDef.microchipNumber
+					}
+				})
+				petRecords.push(pet)
+			}
+
+			// 9. Completed Appointments (26) + Medical Records (26) + Reviews (24)
+			const bookedIntervalsMap = new Map()
+			const recentPastDays = pastDays.slice(-6)
+
+			const upsertAppointment = async ({ vetIdx, petIdx, serviceCode, date, startTime, status, notes }) => {
+				const vetUser = vetUsers[vetIdx]
+				const pet = petRecords[petIdx]
+				const service = servicesByCode.get(serviceCode)
+
+				if (!vetUser || !pet || !service) {
+					throw new Error(`Invalid appointment reference (vet=${vetIdx}, pet=${petIdx}, service=${serviceCode})`)
+				}
+
+				const endTime = assertValidAppointmentSlot({
+					vetEmail: vetUser.email,
+					date,
+					startTime,
+					durationMinutes: service.durationMinutes,
+					status,
+					scheduleMap,
+					vetServiceSet,
+					bookedIntervalsMap,
+					vetId: vetUser.id,
+					serviceId: service.id
+				})
+
+				const existing = await tx.appointment.findFirst({
+					where: {
+						vetId: vetUser.id,
+						petId: pet.id,
+						date,
+						startTime
+					}
+				})
+
+				if (existing) {
+					return await tx.appointment.update({
+						where: { id: existing.id },
+						data: {
+							serviceId: service.id,
+							endTime,
+							status,
+							notes
+						}
+					})
+				}
+
+				return await tx.appointment.create({
+					data: {
+						petId: pet.id,
+						vetId: vetUser.id,
+						serviceId: service.id,
+						date,
+						startTime,
+						endTime,
+						status,
+						notes
+					}
+				})
+			}
+
+			for (const visit of COMPLETED_VISITS) {
+				const date = recentPastDays[visit.pastDaySlot]
+				const appointment = await upsertAppointment({
+					vetIdx: visit.vetIndex,
+					petIdx: visit.petIndex,
+					serviceCode: visit.serviceCode,
+					date,
+					startTime: visit.startTime,
+					status: AppointmentStatus.COMPLETED,
+					notes: visit.notes
+				})
+
+				const recordPayload = {
+					petId: appointment.petId,
+					vetId: appointment.vetId,
+					anamnesis: visit.record.anamnesis,
+					diagnosis: visit.record.diagnosis,
+					treatmentPlan: visit.record.treatmentPlan,
+					prescription: visit.record.prescription,
+					attachments: visit.record.attachments
+				}
+
+				await tx.medicalRecord.upsert({
+					where: { appointmentId: appointment.id },
+					update: recordPayload,
+					create: {
+						appointmentId: appointment.id,
+						...recordPayload
+					}
+				})
+
+				if (visit.review) {
+					const petDef = SEED_PETS[visit.petIndex]
+					const reviewer = clientUsers[petDef.ownerIndex]
+
+					await tx.review.upsert({
+						where: {
+							userId_vetId: {
+								userId: reviewer.id,
+								vetId: appointment.vetId
+							}
+						},
+						update: {
+							rating: visit.review.rating,
+							title: visit.review.title,
+							comment: visit.review.comment,
+							serviceIds: [appointment.serviceId]
+						},
+						create: {
+							userId: reviewer.id,
+							vetId: appointment.vetId,
+							rating: visit.review.rating,
+							title: visit.review.title,
+							comment: visit.review.comment,
+							serviceIds: [appointment.serviceId]
+						}
+					})
+				}
+			}
+
+			// 10. Extra Appointments (10 CONFIRMED + 10 PENDING + 6 CANCELLED = 26)
+			for (const apptDef of EXTRA_APPOINTMENTS) {
+				const datePool = apptDef.dayType === 'past' ? recentPastDays : futureDays
+				const date = datePool[apptDef.daySlot]
+				if (!date) {
+					throw new Error(`Invalid daySlot ${apptDef.daySlot} for ${apptDef.dayType}`)
+				}
+
+				await upsertAppointment({
+					vetIdx: apptDef.vetIndex,
+					petIdx: apptDef.petIndex,
+					serviceCode: apptDef.serviceCode,
+					date,
+					startTime: apptDef.startTime,
+					status: apptDef.status,
+					notes: apptDef.notes
+				})
+			}
+
+			// 11. Recalculate Veterinarian.rating from actual Review averages
+			await recalculateAllVetRatings(
+				tx,
+				vetUsers.map((u) => u.id)
+			)
+
+			// 12. Active User Sessions (24) with SHA-256 hashed refresh tokens
+			const sessionTargets = [
+				...adminUsers,
+				...vetUsers.slice(0, 10),
+				...clientUsers.slice(0, 12)
+			]
+			const sessionTtlDays = Math.max(REFRESH_TOKEN_DAYS, 180)
+			const expiresAt = dayjs().add(sessionTtlDays, 'day').toDate()
+
+			for (let idx = 0; idx < sessionTargets.length; idx++) {
+				const targetUser = sessionTargets[idx]
+				const device = SESSION_DEVICES[idx % SESSION_DEVICES.length]
+
+				const existingSession = await tx.session.findFirst({
+					where: {
+						userId: targetUser.id,
+						device
+					}
+				})
+
+				if (existingSession) {
+					await tx.session.update({
+						where: { id: existingSession.id },
+						data: { expiresAt }
+					})
+				} else {
+					const rawOpaqueRefreshToken = crypto.randomBytes(48).toString('base64url')
+					await tx.session.create({
+						data: {
+							userId: targetUser.id,
+							token: hashToken(rawOpaqueRefreshToken),
+							device,
+							expiresAt
+						}
+					})
+				}
+			}
+
+			return {
+				users: await tx.user.count(),
+				sessions: await tx.session.count(),
+				veterinarians: await tx.veterinarian.count(),
+				tags: await tx.tag.count(),
+				vetTags: await tx.vetTag.count(),
+				petSpecies: await tx.petSpecies.count(),
+				pets: await tx.pet.count(),
+				serviceCategories: await tx.serviceCategory.count(),
+				services: await tx.service.count(),
+				vetServices: await tx.vetService.count(),
+				schedules: await tx.schedule.count(),
+				appointments: await tx.appointment.count(),
+				medicalRecords: await tx.medicalRecord.count(),
+				reviews: await tx.review.count()
+			}
+		},
+		{
+			maxWait: 15000,
+			timeout: 60000
+		}
+	)
 
 	console.log(
-		`✅ Seed completed: 1 ADMIN (${adminEmail}), 1 CLIENT (${clientEmail}), ${tagRecords.length} tags, ${categoryRecords.length} service categories, ${petSpeciesRecords.length} pet species, ${SEED_PETS.length} pets, ${serviceRecords.length} services, ${SEED_VETS.length} vets (${upcomingDates.length} upcoming shifts each).`
+		`✅ VetCare seed completed (reset=${reset}, referencedUploads=${assetStats.totalReferenced}, fallbackCreated=${assetStats.createdFallbackCount}):`,
+		summary
 	)
+
+	return summary
 }
 
 const isDirectExecution =
 	Boolean(process.argv[1]) && import.meta.filename === path.resolve(process.argv[1])
 
 if (isDirectExecution) {
-	seed()
+	const shouldReset =
+		process.argv.includes('--reset') ||
+		String(process.env.SEED_RESET || '').toLowerCase() === 'true'
+
+	seed({ reset: shouldReset })
 		.catch((error) => {
 			console.error('❌ Database seed failed:', error)
 			process.exit(1)
